@@ -197,6 +197,94 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$this->assertSame($previousFiles, $actualFiles);
 	}
 
+	#[Group('web-oauth')]
+	#[Test]
+	public function missingWebOauthClientReturnsNull(): void
+	{
+		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
+		$query = ['code' => 'test-code'];
+
+		$result = $authorize->invoke(null, null, 'https://example.invalid', $query);
+
+		$this->assertNull($result);
+	}
+
+	#[Group('web-oauth')]
+	#[Test]
+	#[TestWith([['error' => 'access_denied', 'code' => 'ignored']], 'denied')]
+	#[TestWith([['code' => '']], 'empty code')]
+	#[TestWith([['code' => ['not a string']]], 'array code')]
+	#[TestWith([['code' => 'test-code'], 'file:///callback'], 'invalid URL')]
+	public function invalidWebOauthCallbackSkipsExchange(
+		array $query,
+		string $url = 'https://example.invalid/callback'): void
+	{
+		$client = $this->createMock(Client::class);
+		$exchange = $client->expects($this->never());
+		$exchange->method('fetchAccessTokenWithAuthCode');
+
+		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
+		$result = $authorize->invoke(null, $client, $url, $query);
+
+		$this->assertNull($result);
+	}
+
+	#[Group('web-oauth')]
+	#[Test]
+	#[TestWith([['error' => 'invalid_grant']], 'token response error')]
+	#[TestWith([null], 'missing token response')]
+	#[TestWith([['access_token' => '']], 'empty token')]
+	#[TestWith([null, true], 'exchange exception')]
+	public function failedWebOauthExchangeReturnsNull(
+		?array $response,
+		bool $throws = false): void
+	{
+		$client = $this->createMock(Client::class);
+		$exchange = $client->expects($this->once());
+		$tokenExchange = $exchange->method('fetchAccessTokenWithAuthCode');
+
+		if ($throws === true)
+		{
+			$exception = new \RuntimeException('Test error');
+			$tokenExchange->willThrowException($exception);
+		}
+		else
+		{
+			$tokenExchange->willReturn($response);
+		}
+
+		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
+		$url = 'https://example.invalid/callback';
+		$query = ['code' => 'test-code'];
+
+		$result = $authorize->invoke(null, $client, $url, $query);
+
+		$this->assertNull($result);
+	}
+
+	#[Group('web-oauth')]
+	#[Test]
+	public function successfulWebOauthUsesConfiguredCallback(): void
+	{
+		$client = $this->createPartialMock(
+			Client::class,
+			['fetchAccessTokenWithAuthCode']);
+		$client->setRedirectUri('http://localhost:8000/callback');
+
+		$token = ['access_token' => 'test-web-token'];
+		$exchange = $client->expects($this->once());
+		$tokenExchange = $exchange->method('fetchAccessTokenWithAuthCode');
+		$tokenExchange->willReturn($token);
+
+		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
+		$query = ['code' => 'test-code'];
+		$result = $authorize->invoke(null, $client, null, $query);
+		$actual = $client->getAccessToken();
+
+		$this->assertSame($client, $result);
+		$this->assertSame($token, $actual);
+	}
+
 	public function testDiscoverFail()
 	{
 		$client = Authorizer::authorize(

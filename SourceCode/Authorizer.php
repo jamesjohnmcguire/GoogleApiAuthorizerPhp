@@ -154,15 +154,18 @@ class Authorizer
 			$redirectUrl,
 			$showWarnings);
 
-		// Final fall back, prompt user for confirmation code through web page.
-		$client = self::finalFallBack(
-			$client,
-			$credentialsFilePath,
-			$tokensFilePath,
-			$name,
-			$scopes,
-			$redirectUrl,
-			$promptUser);
+		// Web OAuth already handled the request when explicitly selected.
+		if ($mode !== Mode::OAuth || PHP_SAPI === 'cli')
+		{
+			$client = self::finalFallBack(
+				$client,
+				$credentialsFilePath,
+				$tokensFilePath,
+				$name,
+				$scopes,
+				$redirectUrl,
+				$promptUser);
+		}
 
 		return $client;
 	}
@@ -203,28 +206,32 @@ class Authorizer
 		}
 		else
 		{
-			$client = self::setClient(
-				$credentialsFilePath,
-				$name,
-				$scopes,
-				true,
-				$showWarnings);
+			$credentialsPath = $credentialsFilePath ?? '';
+			$isFile = is_file($credentialsPath);
+			$isReadable = is_readable($credentialsPath);
 
-			$redirectUrl = filter_var($redirectUrl, FILTER_SANITIZE_URL);
-			$client->setRedirectUri($redirectUrl);
-
-			$codeExists = array_key_exists('code', $_GET);
-
-			if ($codeExists === true)
+			if ($isFile === true && $isReadable === true)
 			{
-				$code = $_GET['code'];
-				$token = $client->fetchAccessTokenWithAuthCode($code);
-				$client->setAccessToken($token);
+				try
+				{
+					$client = self::setClient(
+						$credentialsPath,
+						$name ?? '',
+						$scopes ?? [],
+						true,
+						false);
+				}
+				catch (\Exception)
+				{
+					$client = null;
+				}
 			}
-			else
+
+			$client = self::authorizeWebOauth($client, $redirectUrl, $_GET);
+
+			if ($client === null && $showWarnings === true)
 			{
-				$authorizationUrl = $client->createAuthUrl();
-				header('Location: ' . $authorizationUrl);
+				echo 'WARNING: Web OAuth authorization failed' . PHP_EOL;
 			}
 		}
 
@@ -716,6 +723,105 @@ class Authorizer
 	}
 
 	/**
+	 * Start web OAuth or exchange a callback code for an access token.
+	 *
+	 * @param \Google\Client $client      The configured Google client.
+	 * @param string         $redirectUrl The optional callback URL override.
+	 * @param array          $query       The browser request parameters.
+	 *
+	 * @return ?object
+	 */
+	private static function authorizeWebOauth(
+		?\Google\Client $client,
+		?string $redirectUrl,
+		array $query): ?object
+	{
+		$authorizedClient = null;
+		$hasError = array_key_exists('error', $query);
+
+		if ($client !== null && $hasError === false)
+		{
+			$callbackUrl = $redirectUrl ?? $client->getRedirectUri();
+			$validUrl = filter_var($callbackUrl, FILTER_VALIDATE_URL);
+			$isHttp = false;
+
+			if ($validUrl !== false)
+			{
+				$scheme = parse_url($validUrl, PHP_URL_SCHEME);
+				$isStringScheme = is_string($scheme);
+
+				if ($isStringScheme === true)
+				{
+					$normalizedScheme = strtolower($scheme);
+					$isHttp = in_array($normalizedScheme, ['http', 'https'], true);
+				}
+			}
+
+			if ($validUrl !== false && $isHttp === true)
+			{
+				try
+				{
+					$client->setRedirectUri($validUrl);
+					$hasCode = array_key_exists('code', $query);
+
+					if ($hasCode === true)
+					{
+						$authorizedClient =
+							self::exchangeWebOauthCode($client, $query['code']);
+					}
+					else
+					{
+						$headersSent = headers_sent();
+
+						if ($headersSent === false)
+						{
+							$authorizationUrl = $client->createAuthUrl();
+							header('Location: ' . $authorizationUrl);
+							$authorizedClient = $client;
+						}
+					}
+				}
+				catch (\Exception)
+				{
+					$authorizedClient = null;
+				}
+			}
+		}
+
+		return $authorizedClient;
+	}
+
+	/**
+	 * Exchange a valid browser callback code with Google.
+	 *
+	 * @param \Google\Client $client The configured Google client.
+	 * @param mixed          $code   The callback code.
+	 *
+	 * @return ?object
+	 */
+	private static function exchangeWebOauthCode(
+		\Google\Client $client,
+		mixed $code): ?object
+	{
+		$authorizedClient = null;
+		$isStringCode = is_string($code);
+
+		if ($isStringCode === true && $code !== '')
+		{
+			$token = $client->fetchAccessTokenWithAuthCode($code);
+			$isValidToken = self::isValidAccessToken($token);
+
+			if ($isValidToken === true)
+			{
+				$client->setAccessToken($token);
+				$authorizedClient = $client;
+			}
+		}
+
+		return $authorizedClient;
+	}
+
+	/**
 	 * Load the OAuth tokens from the selected file.
 	 *
 	 * @param string  $tokensFilePath The tokens json file.
@@ -742,18 +848,11 @@ class Authorizer
 			}
 		}
 
-		$isArray = is_array($tokenData);
+		$isValidToken = self::isValidAccessToken($tokenData);
 
-		if ($isArray === true)
+		if ($isValidToken === true)
 		{
-			$tokenValue = $tokenData['access_token'] ?? null;
-			$isStringToken = is_string($tokenValue);
-			$hasError = array_key_exists('error', $tokenData);
-
-			if ($isStringToken === true && $tokenValue !== '' && $hasError === false)
-			{
-				$accessToken = $tokenData;
-			}
+			$accessToken = $tokenData;
 		}
 
 		if ($accessToken === null && $showWarnings === true)
@@ -769,6 +868,33 @@ class Authorizer
 		}
 
 		return $accessToken;
+	}
+
+	/**
+	 * Check whether the response contains a usable access token.
+	 *
+	 * @param mixed $tokenData The decoded token response.
+	 *
+	 * @return boolean
+	 */
+	private static function isValidAccessToken(mixed $tokenData): bool
+	{
+		$isValid = false;
+		$isArray = is_array($tokenData);
+
+		if ($isArray === true)
+		{
+			$tokenValue = $tokenData['access_token'] ?? null;
+			$isStringToken = is_string($tokenValue);
+			$hasError = array_key_exists('error', $tokenData);
+
+			if ($isStringToken === true && $tokenValue !== '' && $hasError === false)
+			{
+				$isValid = true;
+			}
+		}
+
+		return $isValid;
 	}
 
 	/**
