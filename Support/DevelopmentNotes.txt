@@ -15,7 +15,6 @@ Google Api Authorizer
 
 	https://www.googleapis.com/auth/drive
 
-	AIzaSyBDfoxO8FhM7bdmKVaioe8Uv9f7pu2kb6w
 Google Api Authorizer
 	BaseClientService
 	BaseClientService.Initializer initializer
