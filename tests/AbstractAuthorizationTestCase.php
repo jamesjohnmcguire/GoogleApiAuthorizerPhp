@@ -59,7 +59,15 @@ abstract class AbstractAuthorizationTestCase extends TestCase
 		if (isset($this->workingDirectory) === true &&
 			is_dir($this->workingDirectory) === true)
 		{
-			foreach (['credentials.json', 'tokens.json'] as $fixtureName)
+			$fixtureNames =
+			[
+				'credentials.json',
+				'tokens.json',
+				'first-account.json',
+				'second-account.json'
+			];
+
+			foreach ($fixtureNames as $fixtureName)
 			{
 				$fixturePath = $this->workingDirectory . DIRECTORY_SEPARATOR .
 					$fixtureName;

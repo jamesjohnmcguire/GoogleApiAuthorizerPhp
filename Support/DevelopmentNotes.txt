@@ -1,5 +1,6 @@
 Google Api Authorize
 Tasks
+	Add Bash build.sh and unittests.sh using ApiTest as the reference. Invoke tools directly, with long-form switches alphabetized where order does not matter.
 	Code styles on unit tests?
 	Add release tag	Add gh release create %2 --notes %3
 	PHP Version	Revisit support for older versions

@@ -7,6 +7,9 @@ namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
 use Google\Client;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class UnitTests extends AbstractAuthorizationTestCase
 {
@@ -134,6 +137,97 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$this->assertNull($client);
 	}
 
+	#[Group('service-account')]
+	#[Test]
+	public function explicitServiceAccountsAreIsolated(): void
+	{
+		$firstFile = $this->writeServiceAccountFixture('first-account');
+		$secondFile = $this->writeServiceAccountFixture('second-account');
+
+		putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $secondFile);
+
+		$permissions = ['https://www.googleapis.com/auth/drive'];
+		$options = ['promptUser' => false, 'showWarnings' => false];
+
+		$first = Authorizer::authorize(
+			Mode::Discover,
+			null,
+			$firstFile,
+			null,
+			'Test',
+			$permissions,
+			null,
+			$options);
+
+		$actualEnvironmentVariable = getenv('GOOGLE_APPLICATION_CREDENTIALS');
+		$this->assertSame($secondFile, $actualEnvironmentVariable);
+
+		putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $firstFile);
+
+		$second = Authorizer::authorizeServiceAccount(
+			$secondFile,
+			'Test',
+			$permissions,
+			false);
+
+		$actualEnvironmentVariable = getenv('GOOGLE_APPLICATION_CREDENTIALS');
+		$this->assertSame($firstFile, $actualEnvironmentVariable);
+		$this->assertInstanceOf(Client::class, $first);
+		$this->assertInstanceOf(Client::class, $second);
+		$this->assertSame(
+			'first-account@example.invalid',
+			$first->getConfig('client_email'));
+		$this->assertSame(
+			'second-account@example.invalid',
+			$second->getConfig('client_email'));
+	}
+
+	#[Group('service-account')]
+	#[Test]
+	#[TestWith([null], 'no explicit file')]
+	#[TestWith(['missing-account.json'], 'missing explicit file')]
+	public function missingServiceAccountUsesEnvironment(?string $path): void
+	{
+		$file = $this->writeServiceAccountFixture('first-account');
+		putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $file);
+
+		$client = Authorizer::authorizeServiceAccount(
+			$path,
+			'Test',
+			['https://www.googleapis.com/auth/drive'],
+			false);
+
+		$this->assertInstanceOf(Client::class, $client);
+
+		$usingCredentials = $client->isUsingApplicationDefaultCredentials();
+		$actualEnvironmentVariable = getenv('GOOGLE_APPLICATION_CREDENTIALS');
+
+		$this->assertTrue($usingCredentials);
+		$this->assertSame($file, $actualEnvironmentVariable);
+	}
+
+	#[Group('service-account')]
+	#[Test]
+	public function malformedExplicitServiceAccountFails(): void
+	{
+		$environmentFile = $this->writeServiceAccountFixture('first-account');
+		$explicitFile = $this->writeServiceAccountFixture('second-account');
+
+		file_put_contents($explicitFile, '{invalid json');
+		putenv('GOOGLE_APPLICATION_CREDENTIALS=' . $environmentFile);
+
+		$client = Authorizer::authorizeServiceAccount(
+			$explicitFile,
+			'Test',
+			['https://www.googleapis.com/auth/drive'],
+			false);
+
+		$this->assertNull($client);
+		$this->assertSame(
+			$environmentFile,
+			getenv('GOOGLE_APPLICATION_CREDENTIALS'));
+	}
+
 	public function testTokensDirectFailNoCredentials()
 	{
 		$client = Authorizer::authorizeToken(
@@ -248,5 +342,25 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			'http://localhost:8000/test.php');
 
 		$this->assertNull($client);
+	}
+
+	private function writeServiceAccountFixture(string $name): string
+	{
+		$path = $this->workingDirectory . DIRECTORY_SEPARATOR . $name . '.json';
+		$credentials =
+		[
+			'type'         => 'service_account',
+			'client_id'    => $name,
+			'client_email' => $name . '@example.invalid',
+			'private_key'  => 'test-key-' . $name
+		];
+
+		$json = json_encode($credentials, JSON_THROW_ON_ERROR);
+		if (file_put_contents($path, $json) === false)
+		{
+			throw new \RuntimeException('Cannot write the service account fixture.');
+		}
+
+		return $path;
 	}
 }

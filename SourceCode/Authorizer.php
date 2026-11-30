@@ -254,47 +254,55 @@ class Authorizer
 		bool $showWarnings): ?object
 	{
 		$client = null;
-		$exists = false;
+		$credentials = null;
+		$useEnvironment = false;
+
+		$isFile = false;
 
 		if ($serviceAccountFilePath !== null)
 		{
-			$exists = file_exists($serviceAccountFilePath);
+			$isFile = is_file($serviceAccountFilePath);
+		}
 
-			if ($exists === true)
+		if ($serviceAccountFilePath !== null && $isFile === true)
+		{
+			$credentials =
+				self::readServiceAccountConfig($serviceAccountFilePath);
+		}
+		else
+		{
+			$environmentPath = getenv('GOOGLE_APPLICATION_CREDENTIALS');
+
+			if ($environmentPath !== false)
 			{
-				$serviceAccountFilePath = realpath($serviceAccountFilePath);
-				$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS=' .
-					$serviceAccountFilePath;
-				putenv($environmentVariable);
+				$useEnvironment = is_file($environmentPath);
 			}
 		}
 
-		// Even if specified file in variable is invalid, perhaps environment
-		// variable ok.
-		$serviceAccountFilePath = getenv('GOOGLE_APPLICATION_CREDENTIALS');
-
-		if ($serviceAccountFilePath !== false)
+		if ($credentials !== null || $useEnvironment === true)
 		{
-			$exists = file_exists($serviceAccountFilePath);
-		}
+			$client =
+				self::setClient(null, $name, $scopes, false, $showWarnings);
 
-		if ($serviceAccountFilePath !== false && $exists === true)
-		{
-			$client = self::setClient(
-				null,
-				$name,
-				$scopes,
-				false,
-				$showWarnings);
+			if ($client !== null && $credentials !== null)
+			{
+				$client->setAuthConfig($credentials);
+				$quotaProject = getenv('GOOGLE_CLOUD_QUOTA_PROJECT');
 
-			// Nothing else to do... Google API will use the file defined in the
-			// GOOGLE_APPLICATION_CREDENTIALS environment variable.
-			if ($client !== null)
+				if ($quotaProject === false || $quotaProject === '')
+				{
+					$quotaProject = $credentials['quota_project_id'] ?? null;
+				}
+
+				$client->setConfig('quota_project', $quotaProject);
+			}
+			elseif ($client !== null)
 			{
 				$client->useApplicationDefaultCredentials();
 			}
 		}
-		elseif ($showWarnings === true)
+
+		if ($client === null && $showWarnings === true)
 		{
 			echo 'WARNING: Service account credentials not set' . PHP_EOL;
 		}
@@ -655,6 +663,59 @@ class Authorizer
 		}
 
 		return $client;
+	}
+
+	/**
+	 * Read credentials for a client configured with a service-account file.
+	 *
+	 * @param string $path The path to the service-account JSON file.
+	 *
+	 * @return ?array
+	 */
+	private static function readServiceAccountConfig(string $path): ?array
+	{
+		$config = null;
+		$credentials = null;
+		$isReadable = is_readable($path);
+
+		if ($isReadable === true)
+		{
+			$json = file_get_contents($path);
+
+			if ($json !== false)
+			{
+				$credentials = json_decode($json, true);
+			}
+		}
+
+		$isArray = is_array($credentials);
+
+		if ($isArray === true)
+		{
+			$email = $credentials['client_email'] ?? null;
+			$key = $credentials['private_key'] ?? null;
+			$credentialsType = null;
+			$hasCredentialsType = array_key_exists('type', $credentials);
+
+			if ($hasCredentialsType === true)
+			{
+				$credentialsType = $credentials['type'];
+			}
+
+			$isStringEmail = is_string($email);
+			$isStringKey = is_string($key);
+
+			if ($credentialsType === 'service_account' &&
+				$isStringEmail === true &&
+				$email !== '' &&
+				$isStringKey === true &&
+				$key !== '')
+			{
+				$config = $credentials + ['client_id' => ''];
+			}
+		}
+
+		return $config;
 	}
 
 	/**
