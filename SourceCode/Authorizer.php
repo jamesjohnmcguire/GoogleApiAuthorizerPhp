@@ -334,12 +334,9 @@ class Authorizer
 		bool $showWarnings): ?object
 	{
 		$client = null;
-		$accessToken = self::authorizeTokenFile($tokensFilePath, $showWarnings);
+		$tokenPath = $tokensFilePath ?? 'token.json';
 
-		if ($accessToken === null)
-		{
-			$accessToken = self::authorizeTokenLocal($showWarnings);
-		}
+		$accessToken = self::authorizeTokenFile($tokenPath, $showWarnings);
 
 		if ($accessToken !== null)
 		{
@@ -719,57 +716,56 @@ class Authorizer
 	}
 
 	/**
-	 * Authorize by local tokens method.
-	 *
-	 * Static method for local tokens authorization.
-	 *
-	 * @param boolean $showWarnings Indicates whether to output warnings or not.
-	 *
-	 * @return ?array
-	 */
-	private static function authorizeTokenLocal(bool $showWarnings): ?array
-	{
-		// Last chance attempt of hard coded file name.
-		$tokenFilePath = 'token.json';
-
-		$accessToken = self::authorizeTokenFile($tokenFilePath, $showWarnings);
-
-		return $accessToken;
-	}
-
-	/**
-	 * Authorize by tokens method.
-	 *
-	 * Main static method for tokens authorization.
+	 * Load the OAuth tokens from the selected file.
 	 *
 	 * @param string  $tokensFilePath The tokens json file.
-	 * @param boolean $showWarnings   Indicates whether to output warnings
-	 *                                or not.
+	 * @param boolean $showWarnings   Indicates whether to output warnings.
 	 *
 	 * @return ?array
 	 */
 	private static function authorizeTokenFile(
-		?string $tokensFilePath,
+		string $tokensFilePath,
 		bool $showWarnings): ?array
 	{
 		$accessToken = null;
-		$exists = false;
+		$tokenData = null;
+		$isFile = is_file($tokensFilePath);
+		$isReadable = is_readable($tokensFilePath);
 
-		if ($tokensFilePath !== null)
+		if ($isFile === true && $isReadable === true)
 		{
-			$exists = file_exists($tokensFilePath);
+			$fileContents = file_get_contents($tokensFilePath);
 
-			if ($exists === true)
+			if ($fileContents !== false)
 			{
-				$fileContents = file_get_contents($tokensFilePath);
-				$accessToken = json_decode($fileContents, true);
+				$tokenData = json_decode($fileContents, true);
 			}
 		}
 
-		if ($exists === false && $showWarnings === true)
+		$isArray = is_array($tokenData);
+
+		if ($isArray === true)
 		{
-			echo 'WARNING: token file doesn\'t exist - ' . $tokensFilePath .
-				PHP_EOL;
+			$tokenValue = $tokenData['access_token'] ?? null;
+			$isStringToken = is_string($tokenValue);
+			$hasError = array_key_exists('error', $tokenData);
+
+			if ($isStringToken === true && $tokenValue !== '' && $hasError === false)
+			{
+				$accessToken = $tokenData;
+			}
+		}
+
+		if ($accessToken === null && $showWarnings === true)
+		{
+			$warning = 'WARNING: invalid or unreadable token file - ';
+
+			if ($isFile === false)
+			{
+				$warning = 'WARNING: token file doesn\'t exist - ';
+			}
+
+			echo $warning . $tokensFilePath . PHP_EOL;
 		}
 
 		return $accessToken;

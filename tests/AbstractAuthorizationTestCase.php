@@ -63,6 +63,7 @@ abstract class AbstractAuthorizationTestCase extends TestCase
 			[
 				'credentials.json',
 				'tokens.json',
+				'token.json',
 				'first-account.json',
 				'second-account.json'
 			];

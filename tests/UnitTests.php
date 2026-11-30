@@ -51,6 +51,8 @@ final class UnitTests extends AbstractAuthorizationTestCase
 
 	public function testTokenFileConfiguresClient(): void
 	{
+		$this->writeLocalTokenFixture();
+
 		$client = Authorizer::authorizeToken(
 			$this->credentialsFilePath,
 			$this->tokensFilePath,
@@ -60,6 +62,62 @@ final class UnitTests extends AbstractAuthorizationTestCase
 
 		$this->assertInstanceOf(Client::class, $client);
 		$this->assertSame($this->tokens, $client->getAccessToken());
+	}
+
+	#[Group('token-loading')]
+	#[Test]
+	public function omittedTokenPathUsesLocalFile(): void
+	{
+		$expected = $this->writeLocalTokenFixture();
+		$scopes = ['https://www.googleapis.com/auth/drive'];
+
+		$client = Authorizer::authorizeToken(
+			$this->credentialsFilePath,
+			null,
+			'Test',
+			$scopes,
+			false);
+
+		$this->assertInstanceOf(Client::class, $client);
+
+		$actual = $client->getAccessToken();
+
+		$this->assertSame($expected, $actual);
+	}
+
+	#[Group('token-loading')]
+	#[Test]
+	#[TestWith([null], 'missing file')]
+	#[TestWith(['{invalid'], 'malformed JSON')]
+	#[TestWith(['"token"'], 'scalar JSON')]
+	#[TestWith(['{"refresh_token":"test-refresh"}'], 'missing access token')]
+	#[TestWith(['{"access_token":""}'], 'empty access token')]
+	#[TestWith(['{"access_token":123}'], 'non-string access token')]
+	#[TestWith(['{"access_token":"token","error":"invalid_grant"}'], 'API error')]
+	public function invalidExplicitTokenFileFails(?string $contents): void
+	{
+		$this->writeLocalTokenFixture();
+		$path = 'missing-tokens.json';
+
+		if ($contents !== null)
+		{
+			$path = $this->tokensFilePath;
+			$bytesWritten = file_put_contents($path, $contents);
+
+			$this->assertNotFalse($bytesWritten);
+		}
+
+		$scopes = ['https://www.googleapis.com/auth/drive'];
+		$this->expectOutputString('');
+
+		$client = Authorizer::authorizeToken(
+			$this->credentialsFilePath,
+			$path,
+			'Test',
+			$scopes,
+			false);
+
+		$this->assertNull($client);
 	}
 
 	public function testDiscoverFail()
@@ -342,6 +400,26 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			'http://localhost:8000/test.php');
 
 		$this->assertNull($client);
+	}
+
+	private function writeLocalTokenFixture(): array
+	{
+		$tokens =
+		[
+			'access_token'  => 'local-test-token',
+			'refresh_token' => 'local-test-refresh-token',
+			'expires_in'    => 3600
+		];
+
+		$json = json_encode($tokens, JSON_THROW_ON_ERROR);
+		$bytesWritten = file_put_contents('token.json', $json);
+
+		if ($bytesWritten === false)
+		{
+			throw new \RuntimeException('Cannot write the local token fixture.');
+		}
+
+		return $tokens;
 	}
 
 	private function writeServiceAccountFixture(string $name): string
