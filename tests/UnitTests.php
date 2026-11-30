@@ -599,6 +599,30 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$this->assertNull($client);
 	}
 
+	#[Test]
+	#[TestWith([false, 0], 'quiet fallback')]
+	#[TestWith([true, 2], 'verbose fallback')]
+	public function tokenFallbackHonorsShowWarnings(
+		bool $showWarnings,
+		int $warningCount): void
+	{
+		// Token mode and CLI fallback both require credentials.
+		$warning = 'credentials not found' . PHP_EOL;
+		$this->expectOutputString(str_repeat($warning, $warningCount));
+
+		$client = Authorizer::authorize(
+			Mode::Token,
+			null,
+			null,
+			$this->tokensFilePath,
+			'Test application',
+			['email'],
+			null,
+			['promptUser' => true, 'showWarnings' => $showWarnings]);
+
+		$this->assertNull($client);
+	}
+
 	public function testTokensFailNoCredentials()
 	{
 		$client = Authorizer::authorize(

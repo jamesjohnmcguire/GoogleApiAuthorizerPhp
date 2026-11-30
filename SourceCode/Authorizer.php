@@ -175,7 +175,8 @@ class Authorizer
 				$name,
 				$scopes,
 				$redirectUrl,
-				$promptUser);
+				$promptUser,
+				$showWarnings);
 		}
 
 		return $client;
@@ -1143,6 +1144,7 @@ class Authorizer
 	 *                                     complete to.
 	 * @param boolean $promptUser          Indicates whether to prompt the user
 	 *                                     to continue.
+	 * @param boolean $showWarnings        Indicates whether to output warnings.
 	 *
 	 * @return ?object
 	 */
@@ -1153,7 +1155,8 @@ class Authorizer
 		?string $name,
 		?array $scopes,
 		?string $redirectUrl,
-		bool $promptUser)
+		bool $promptUser,
+		bool $showWarnings)
 	{
 		if ($client === null && $promptUser === true)
 		{
@@ -1164,7 +1167,7 @@ class Authorizer
 					$tokensFilePath,
 					$name,
 					$scopes,
-					true);
+					$showWarnings);
 			}
 			else
 			{
@@ -1173,7 +1176,7 @@ class Authorizer
 					$name,
 					$scopes,
 					$redirectUrl,
-					true);
+					$showWarnings);
 			}
 		}
 
