@@ -6,12 +6,13 @@ namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
-use RuntimeException;
 
-final class IntegrationTests extends AuthorizationTestCase
+final class IntegrationTests extends AbstractAuthorizationTestCase
 {
 	private string $credentialsFilePath;
+
 	private string $serviceAccountFilePath;
+
 	private string $tokensFilePath = 'tokens.json';
 
 	protected function setUp(): void
@@ -26,7 +27,7 @@ final class IntegrationTests extends AuthorizationTestCase
 		$credentialsDirectory = realpath($credentialsDirectory);
 		if ($credentialsDirectory === false || !is_dir($credentialsDirectory))
 		{
-			throw new RuntimeException('Cannot find the test credentials directory.');
+			throw new \RuntimeException('Test credentials directory unavailable.');
 		}
 
 		$this->credentialsFilePath = $credentialsDirectory . '/credentials.json';
@@ -34,12 +35,18 @@ final class IntegrationTests extends AuthorizationTestCase
 			$credentialsDirectory . '/ServiceAccount.json';
 		$originalTokensPath = $credentialsDirectory . '/tokens.json';
 
-		foreach ([$this->credentialsFilePath, $this->serviceAccountFilePath,
-			$originalTokensPath] as $fixturePath)
+		$fixturePaths =
+		[
+			$this->credentialsFilePath,
+			$this->serviceAccountFilePath,
+			$originalTokensPath
+		];
+		foreach ($fixturePaths as $fixturePath)
 		{
 			if (!is_file($fixturePath) || !is_readable($fixturePath))
 			{
-				throw new RuntimeException('Missing test fixture ' .
+				throw new \RuntimeException(
+					'Missing test fixture ' .
 					basename($fixturePath));
 			}
 		}
@@ -48,7 +55,7 @@ final class IntegrationTests extends AuthorizationTestCase
 
 		if (!copy($originalTokensPath, $this->tokensFilePath))
 		{
-			throw new RuntimeException('Cannot copy the live test token fixture.');
+			throw new \RuntimeException('Cannot copy the live test token fixture.');
 		}
 	}
 
@@ -105,7 +112,8 @@ final class IntegrationTests extends AuthorizationTestCase
 
 	public function testDiscoveryObjectCredentialsFilesSuccess()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -128,7 +136,8 @@ final class IntegrationTests extends AuthorizationTestCase
 			$serviceAccountFilePath;
 		putenv($environmentVariable);
 
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -146,7 +155,8 @@ final class IntegrationTests extends AuthorizationTestCase
 
 	public function testDiscoveryObjectServiceAccountFileSuccess()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -164,7 +174,8 @@ final class IntegrationTests extends AuthorizationTestCase
 
 	public function testDiscoveryObjectSuccess()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -182,7 +193,8 @@ final class IntegrationTests extends AuthorizationTestCase
 
 	public function testDiscoveryObjectTokensSuccess()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -348,7 +360,8 @@ final class IntegrationTests extends AuthorizationTestCase
 			$serviceAccountFilePath;
 		putenv($environmentVariable);
 
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -366,7 +379,8 @@ final class IntegrationTests extends AuthorizationTestCase
 
 	public function testServiceAccountObjectFileSuccess()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -398,7 +412,8 @@ final class IntegrationTests extends AuthorizationTestCase
 
 	public function testTokensObjectDirectSuccess()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -413,7 +428,8 @@ final class IntegrationTests extends AuthorizationTestCase
 
 	public function testTokensObjectSuccess()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -451,7 +467,7 @@ final class IntegrationTests extends AuthorizationTestCase
 
 		$options =
 		[
-			'fields' => 'storageQuota',
+			'fields'      => 'storageQuota',
 			'prettyPrint' => true
 		];
 

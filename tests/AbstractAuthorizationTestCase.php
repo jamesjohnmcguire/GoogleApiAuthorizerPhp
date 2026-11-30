@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
-abstract class AuthorizationTestCase extends TestCase
+abstract class AbstractAuthorizationTestCase extends TestCase
 {
 	protected string $workingDirectory;
 
 	private string $originalDirectory;
+
 	private string|false $originalCredentials;
 
 	protected function setUp(): void
@@ -19,7 +19,7 @@ abstract class AuthorizationTestCase extends TestCase
 		$originalDirectory = getcwd();
 		if ($originalDirectory === false)
 		{
-			throw new RuntimeException('Cannot determine the working directory.');
+			throw new \RuntimeException('Cannot determine the working directory.');
 		}
 
 		$this->originalDirectory = $originalDirectory;
@@ -29,13 +29,13 @@ abstract class AuthorizationTestCase extends TestCase
 			'google-api-authorizer-' . bin2hex(random_bytes(16));
 		if (!mkdir($workingDirectory, 0700))
 		{
-			throw new RuntimeException('Cannot create the test directory.');
+			throw new \RuntimeException('Cannot create the test directory.');
 		}
 
 		$this->workingDirectory = $workingDirectory;
 		if (!chdir($this->workingDirectory))
 		{
-			throw new RuntimeException('Cannot enter the test directory.');
+			throw new \RuntimeException('Cannot enter the test directory.');
 		}
 
 		putenv('GOOGLE_APPLICATION_CREDENTIALS');
@@ -43,7 +43,7 @@ abstract class AuthorizationTestCase extends TestCase
 
 	protected function tearDown(): void
 	{
-		if (isset($this->originalDirectory))
+		if (isset($this->originalDirectory) === true)
 		{
 			chdir($this->originalDirectory);
 
@@ -56,13 +56,14 @@ abstract class AuthorizationTestCase extends TestCase
 			putenv($environmentVariable);
 		}
 
-		if (isset($this->workingDirectory) && is_dir($this->workingDirectory))
+		if (isset($this->workingDirectory) === true &&
+			is_dir($this->workingDirectory) === true)
 		{
 			foreach (['credentials.json', 'tokens.json'] as $fixtureName)
 			{
 				$fixturePath = $this->workingDirectory . DIRECTORY_SEPARATOR .
 					$fixtureName;
-				if (is_file($fixturePath))
+				if (is_file($fixturePath) === true)
 				{
 					unlink($fixturePath);
 				}

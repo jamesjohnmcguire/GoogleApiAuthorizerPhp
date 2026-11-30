@@ -7,12 +7,13 @@ namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
 use Google\Client;
-use RuntimeException;
 
-final class UnitTests extends AuthorizationTestCase
+final class UnitTests extends AbstractAuthorizationTestCase
 {
 	private string $credentialsFilePath = 'credentials.json';
+
 	private string $tokensFilePath = 'tokens.json';
+
 	private array $tokens = ['access_token' => 'test-token'];
 
 	protected function setUp(): void
@@ -23,7 +24,7 @@ final class UnitTests extends AuthorizationTestCase
 		[
 			'web' =>
 			[
-				'client_id' => 'test-client-id',
+				'client_id'     => 'test-client-id',
 				'client_secret' => 'test-client-secret',
 				'redirect_uris' => ['http://localhost'],
 			],
@@ -31,11 +32,12 @@ final class UnitTests extends AuthorizationTestCase
 
 		$credentialsJson = json_encode($credentials, JSON_THROW_ON_ERROR);
 		$tokensJson = json_encode($this->tokens, JSON_THROW_ON_ERROR);
-		if (file_put_contents($this->credentialsFilePath, $credentialsJson)
-			=== false || file_put_contents($this->tokensFilePath, $tokensJson)
-			=== false)
+		$credentialsBytes =
+			file_put_contents($this->credentialsFilePath, $credentialsJson);
+		$tokenBytes = file_put_contents($this->tokensFilePath, $tokensJson);
+		if ($credentialsBytes === false || $tokenBytes === false)
 		{
-			throw new RuntimeException('Cannot write token test fixtures.');
+			throw new \RuntimeException('Cannot write token test fixtures.');
 		}
 	}
 
@@ -74,7 +76,8 @@ final class UnitTests extends AuthorizationTestCase
 
 	public function testDiscoverObjectFail()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -116,7 +119,8 @@ final class UnitTests extends AuthorizationTestCase
 
 	public function testServiceAccountObjectNoEnvironementVariableOrFileFail()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -186,7 +190,8 @@ final class UnitTests extends AuthorizationTestCase
 
 	public function testTokensObjectDirectFailNoCredentials()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -199,7 +204,8 @@ final class UnitTests extends AuthorizationTestCase
 
 	public function testTokensObjectDirectFailNoTokens()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -212,7 +218,8 @@ final class UnitTests extends AuthorizationTestCase
 
 	public function testTokensObjectFailNoCredentials()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -228,7 +235,8 @@ final class UnitTests extends AuthorizationTestCase
 
 	public function testTokensObjectFailNoTokens()
 	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
+		$authorizer = new Authorizer(
+			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
 
