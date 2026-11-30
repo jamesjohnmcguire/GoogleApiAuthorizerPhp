@@ -397,8 +397,6 @@ class Authorizer
 		?array $scopes,
 		bool $showWarnings): ?object
 	{
-		$client = null;
-
 		if (PHP_SAPI !== 'cli')
 		{
 			if ($showWarnings === true)
@@ -406,37 +404,59 @@ class Authorizer
 				echo 'WARNING: Requesting user authorization only works at ' .
 					'the command line' . PHP_EOL;
 			}
+
+			return null;
 		}
-		else
+
+		$warning = 'WARNING: Desktop OAuth did not return a token';
+
+		try
 		{
-			try
-			{
-				$configuredClient = self::setClient(
-					$credentialsFilePath,
-					$name ?? '',
-					$scopes ?? [],
-					true,
-					$showWarnings);
+			$credentials = self::readCliCredentials($credentialsFilePath);
+			$client = self::setClient(
+				$credentials,
+				$name ?? '',
+				$scopes ?? [],
+				true,
+				$showWarnings);
 
-				if ($configuredClient !== null)
-				{
-					$client = self::authorizeCliOauth(
-						$configuredClient,
-						$tokensFilePath,
-						$showWarnings,
-						STDIN);
-				}
-			}
-			catch (\Exception)
+			if ($client === null)
 			{
-				if ($showWarnings === true)
-				{
-					echo 'WARNING: CLI OAuth authorization failed' . PHP_EOL;
-				}
+				return null;
+			}
+
+			if (isset($credentials['installed']) === false)
+			{
+				return self::authorizeCliOauth(
+					$client,
+					$tokensFilePath,
+					$showWarnings,
+					STDIN);
+			}
+
+			$tokens = DesktopOAuth::requestTokens($client);
+			$hasValidToken = self::isValidAccessToken($tokens);
+
+			if ($hasValidToken === true)
+			{
+				return self::setAccessToken(
+					$client,
+					$tokens,
+					$tokensFilePath,
+					$showWarnings);
 			}
 		}
+		catch (\Exception)
+		{
+			$warning = 'WARNING: CLI OAuth authorization failed';
+		}
 
-		return $client;
+		if ($showWarnings === true)
+		{
+			echo $warning . PHP_EOL;
+		}
+
+		return null;
 	}
 
 	/**
@@ -1185,6 +1205,40 @@ class Authorizer
 	}
 
 	/**
+	 * Read the same credentials used for both flow selection and setup.
+	 *
+	 * @param string|null $filePath The OAuth credentials file.
+	 *
+	 * @return ?array
+	 *
+	 * @throws \RuntimeException         If the file could not be read.
+	 * @throws \UnexpectedValueException If the JSON is not a configuration.
+	 */
+	private static function readCliCredentials(?string $filePath): ?array
+	{
+		if ($filePath === null || is_file($filePath) === false)
+		{
+			return null;
+		}
+
+		// The caller reports file read errors through showWarnings.
+		// phpcs:ignore Generic.PHP.NoSilencedErrors
+		$json = @file_get_contents($filePath);
+		if ($json === false)
+		{
+			throw new \RuntimeException('Could not read OAuth credentials');
+		}
+
+		$credentials = json_decode($json, true);
+		if (is_array($credentials) === false || $credentials === [])
+		{
+			throw new \UnexpectedValueException('Invalid OAuth credentials');
+		}
+
+		return $credentials;
+	}
+
+	/**
 	 * Read a CLI consent result and persist a successful token exchange.
 	 *
 	 * @param \Google\Client $client         The configured Google client.
@@ -1435,30 +1489,27 @@ class Authorizer
 	 *
 	 * Creates a new client object and sets default properties.
 	 *
-	 * @param string  $credentialsFilePath The standard project credentials json
-	 *                                     file.
-	 * @param string  $name                The name of the project requesting
-	 *                                     authorization.
-	 * @param array   $scopes              The requested scopes of the project.
-	 * @param boolean $credentialsRequired The authorization URL to use.
-	 * @param boolean $showWarnings        Indicates whether to output warnings
-	 *                                     or not.
+	 * @param string|array|null $credentials         The credentials file or config.
+	 * @param string            $name                The application name.
+	 * @param array             $scopes              The scopes to request.
+	 * @param boolean           $credentialsRequired Whether credentials are required.
+	 * @param boolean           $showWarnings        Whether to report failures.
 	 *
-	 * @return ?object
+	 * @return ?\Google\Client
 	 */
 	private static function setClient(
-		?string $credentialsFilePath,
+		string|array|null $credentials,
 		string $name,
 		array $scopes,
 		bool $credentialsRequired,
-		bool $showWarnings): ?object
+		bool $showWarnings): ?\Google\Client
 	{
 		$client = null;
-		$exists = false;
+		$exists = is_array($credentials);
 
-		if ($credentialsFilePath !== null)
+		if (is_string($credentials) === true)
 		{
-			$exists = file_exists($credentialsFilePath);
+			$exists = file_exists($credentials);
 		}
 
 		if ($credentialsRequired === false || $exists === true)
@@ -1472,7 +1523,7 @@ class Authorizer
 	
 			if ($exists === true)
 			{
-				$client->setAuthConfig($credentialsFilePath);
+				$client->setAuthConfig($credentials);
 			}
 		}
 		elseif ($credentialsRequired === true && $showWarnings === true)

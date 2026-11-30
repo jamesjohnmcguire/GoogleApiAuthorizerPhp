@@ -11,6 +11,7 @@
 	<testsuites>
 		<testsuite name="unit">
 			<file>UnitTests.php</file>
+			<file>DesktopOAuthTests.php</file>
 		</testsuite>
 		<testsuite name="integration">
 			<file>IntegrationTests.php</file>

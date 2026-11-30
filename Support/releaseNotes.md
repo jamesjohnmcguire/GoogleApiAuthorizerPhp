@@ -9,4 +9,5 @@
 - Preserve existing token files when saving new tokens fails.
 - Handle web OAuth configuration, consent, and token exchange failures cleanly.
 - Validate and consume one-time web OAuth state before exchanging a code.
+- Use a loopback callback with PKCE for Google Desktop CLI consent.
 - Reject retired CLI OAuth redirects and handle cancelled consent and failed token exchanges.

@@ -76,6 +76,18 @@ The different options are:
 | showWarnings  | Output warnings, if present                      | true    |
 
 
+### CLI consent with Google Desktop credentials
+
+Create an OAuth client of type **Desktop app** and pass its downloaded JSON
+file to `Authorizer::authorize()` with `Mode::Request`. Open the printed
+consent URL in a browser on the same machine. The CLI waits up to two minutes
+for the browser to return to a temporary loopback address and then exchanges the
+code using PKCE. Supply a token file path to save the result for later use with
+`Mode::Token`.
+
+OAuth configurations with a custom callback still accept a manually supplied
+code in the CLI. Google Desktop credentials use the browser callback directly.
+
 ## Additional Examples
 You can call the authorization modes directly, such as:
 ```php
