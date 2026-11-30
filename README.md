@@ -5,25 +5,31 @@ A library for making authorization for Google API services easy.
 
 ### Requirements/dependencies
 
-* [PHP >= 8.1.1](http://php.net/)
+* [PHP 8.1.1 or later](https://www.php.net/) for applications using the library.
 
 ## Installation
-### Git
-git clone https://github.com/jamesjohnmcguire/GoogleApiAuthorizationPhp
+From your application directory, install the [Packagist package](https://packagist.org/packages/digitalzenworks/google-api-authorization).
 
-### Composer
-composer require https://packagist.org/packages/digitalzenworks/google-api-authorizer
+```sh
+composer require digitalzenworks/google-api-authorization
+```
+
+For a contributor checkout, clone the [GitHub repository](https://github.com/jamesjohnmcguire/GoogleApiAuthorizerPhp) and follow [Repository Guidelines](AGENTS.md) to install and run the development tools.
 
 
-## Usage:
+## Usage
 
-There is one main class with one main static method.  You can specify the authorization mode, such as 'by tokens' or 'service account'  You can also use Mode::Discover, which will attempt to go through several different types of authorization until success.  If none of the automatic modes succeed and promptUser is true, it will try some of the user interaction modes.  You can call it like this:
+Call `Authorizer::authorize()` with a specific mode or use `Mode::Discover` to try the available credentials. This example loads OAuth credentials and an existing token from the application directory. It disables interactive fallback.
 
 ```php
-require_once  'vendor/autoload.php';
-
-use DigitalZenWorks\GoogleApiAuthorization\GoogleAuthorization;
+use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$credentialsFilePath = __DIR__ . '/credentials.json';
+$serviceAccountFilePath = null;
+$tokensFilePath = __DIR__ . '/tokens.json';
 
 $client = Authorizer::authorize(
 	Mode::Discover,
@@ -32,16 +38,16 @@ $client = Authorizer::authorize(
 	$tokensFilePath,
 	'Google Drive API File Uploader',
 	['https://www.googleapis.com/auth/drive'],
-	'http://localhost:8000/test.php',
+	null,
 	['promptUser' => false, 'showWarnings' => false]);
 
 if ($client === null)
 {
-	echo 'Oops, authorization failed';
+	echo 'Authorization failed.' . PHP_EOL;
 }
 else
 {
-	echo 'Client is initialized and authorized, lets go';
+	echo 'The Google API client is ready.' . PHP_EOL;
 }
 ```
 
@@ -65,7 +71,7 @@ The different modes are:
 | Discover        | Try several different types of authorization until success |
 | OAuth           | Prompt the user for OAuth approval (HTTP)                  |
 | Request         | Prompt the user for custom approval (CLI)                  |
-| ServiceAccount  | Use serice account credentials                             |
+| ServiceAccount  | Use service account credentials                             |
 | Token           | Use existing OAuth tokens                                  |
 
 The different options are:
@@ -104,7 +110,7 @@ You can call the authorization modes directly, such as:
 			['https://www.googleapis.com/auth/drive'],
 			false);
 ```
-Using an instanciated object:
+You can also create an `Authorizer` instance and reuse it.
 ```php
 		$authorizer = new Authorizer('Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive'],
@@ -112,19 +118,19 @@ Using an instanciated object:
 
 		$client = $authorizer->apiAuthorize(
 			Mode::Discover,
-			$this->credentialsFilePath,
-			$this->serviceAccountFilePath,
-			$this->tokensFilePath,
+			$credentialsFilePath,
+			$serviceAccountFilePath,
+			$tokensFilePath,
 			'http://localhost:8000/test.php');
 ```
 
-View the tests.php or UnitTests.php files for more examples.
+See [the tests](tests/UnitTests.php) for more examples.
 
 ## Additional Notes
 
 Web OAuth uses PHP sessions. Start authorization before sending output and use the same browser session for the callback.
 
-Even when using the 'service account' mode, the service account file is optional.  If a valid file doesn't exist, it will attempt to use the file specified in the environment variable GOOGLE_APPLICATION_CREDENTIALS.
+When the explicit service account file is omitted or missing, the library can use the file specified by `GOOGLE_APPLICATION_CREDENTIALS`. An existing malformed file fails authorization.
 
 ## Contributing
 
@@ -157,4 +163,4 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 James John McGuire - [@jamesmc](https://twitter.com/jamesmc) - jamesjohnmcguire@gmail.com
 
-Project Link: [https://github.com/jamesjohnmcguire/GoogleApiAuthorizationPhp](https://github.com/jamesjohnmcguire/GoogleApiAuthorizationPhp)
+[GitHub repository](https://github.com/jamesjohnmcguire/GoogleApiAuthorizerPhp)
