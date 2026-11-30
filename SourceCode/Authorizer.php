@@ -1184,30 +1184,6 @@ class Authorizer
 	}
 
 	/**
-	 * Is valid json method.
-	 *
-	 * Checks if the given string is in valid json format.
-	 *
-	 * @param string $json The string to check.
-	 *
-	 * @return boolean
-	 */
-	private static function isValidJson(?string $json): bool
-	{
-		$isValidJson = false;
-
-		json_decode($json);
-		$check = json_last_error();
-
-		if ($check === JSON_ERROR_NONE)
-		{
-			$isValidJson = true;
-		}
-
-		return $isValidJson;
-	}
-
-	/**
 	 * Read the same credentials used for both flow selection and setup.
 	 *
 	 * @param string|null $filePath The OAuth credentials file.
@@ -1383,51 +1359,41 @@ class Authorizer
 		bool $showWarnings): ?object
 	{
 		$updatedClient = null;
-		$isArray = false;
+		$warning = null;
 
-		if ($client !== null && $tokens !== null)
+		if ($tokens === null)
 		{
-			$isArray = is_array($tokens);
-			$errorExists = array_key_exists('error', $tokens);
+			$warning = 'Tokens is null';
+		}
+		elseif ($client === null)
+		{
+			$warning = 'WARNING: OAuth client is unavailable';
+		}
+		elseif (array_key_exists('error', $tokens) === true)
+		{
+			$warning = 'Error key exists in tokens';
+		}
+		else
+		{
+			$client->setAccessToken($tokens);
+			$updatedClient = $client;
 
-			if ($isArray === true && $errorExists === false)
+			$hasTokenPath = !empty($tokensFilePath);
+
+			if ($hasTokenPath === true)
 			{
-				$client->setAccessToken($tokens);
-				$updatedClient = $client;
+				$saved = self::saveTokenFile($tokensFilePath, $tokens);
 
-				$isEmpty = empty($tokensFilePath);
-
-				if ($isEmpty === false)
+				if ($saved === false)
 				{
-					$saved = self::saveTokenFile($tokensFilePath, $tokens);
-
-					if ($saved === false && $showWarnings === true)
-					{
-						echo 'WARNING: Could not save token file - ' .
-							$tokensFilePath . PHP_EOL;
-					}
+					$warning = 'WARNING: Could not save token file - ' . $tokensFilePath;
 				}
 			}
 		}
 
-		if ($updatedClient === null && $showWarnings === true)
+		if ($warning !== null && $showWarnings === true)
 		{
-			if ($tokens === null)
-			{
-				echo 'Tokens is null' . PHP_EOL;
-			}
-			elseif ($isArray === false)
-			{
-				echo 'Tokens is not an array' . PHP_EOL;
-			}
-			elseif ($errorExists === true)
-			{
-				echo 'Error key exists in tokens' . PHP_EOL;
-			}
-			else
-			{
-				echo 'Problem with tokens object' . PHP_EOL;
-			}
+			echo $warning . PHP_EOL;
 		}
 
 		return $updatedClient;
@@ -1529,7 +1495,7 @@ class Authorizer
 				$client->setAuthConfig($credentials);
 			}
 		}
-		elseif ($credentialsRequired === true && $showWarnings === true)
+		elseif ($showWarnings === true)
 		{
 			echo 'credentials not found' . PHP_EOL;
 		}

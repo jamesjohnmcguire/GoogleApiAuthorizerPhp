@@ -60,7 +60,8 @@ final class UnitTests extends AbstractAuthorizationTestCase
 
 	public function testSanityCheck(): void
 	{
-		$this->assertTrue(true);
+		$this->assertFileIsReadable($this->credentialsFilePath);
+		$this->assertFileIsReadable($this->tokensFilePath);
 	}
 
 	public function testTokenFileConfiguresClient(): void
