@@ -109,6 +109,9 @@ Using an instanciated object:
 View the tests.php or UnitTests.php files for more examples.
 
 ## Additional Notes
+
+Web OAuth uses PHP sessions. Start authorization before sending output and use the same browser session for the callback.
+
 Even when using the 'service account' mode, the service account file is optional.  If a valid file doesn't exist, it will attempt to use the file specified in the environment variable GOOGLE_APPLICATION_CREDENTIALS.
 
 ## Contributing

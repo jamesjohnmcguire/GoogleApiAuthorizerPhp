@@ -8,6 +8,7 @@ use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
 use Google\Client;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 
@@ -18,6 +19,8 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	private string $tokensFilePath = 'tokens.json';
 
 	private array $tokens = ['access_token' => 'test-token'];
+
+	private bool $webOauthSessionStarted = false;
 
 	protected function setUp(): void
 	{
@@ -42,6 +45,16 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		{
 			throw new \RuntimeException('Cannot write token test fixtures.');
 		}
+	}
+
+	protected function tearDown(): void
+	{
+		if ($this->webOauthSessionStarted === true)
+		{
+			session_destroy();
+		}
+
+		parent::tearDown();
 	}
 
 	public function testSanityCheck(): void
@@ -210,6 +223,7 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	}
 
 	#[Group('web-oauth')]
+	#[RunInSeparateProcess]
 	#[Test]
 	#[TestWith([['error' => 'access_denied', 'code' => 'ignored']], 'denied')]
 	#[TestWith([['code' => '']], 'empty code')]
@@ -224,12 +238,14 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$exchange->method('fetchAccessTokenWithAuthCode');
 
 		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
+		$query['state'] = $this->issueWebOauthTestState($url);
 		$result = $authorize->invoke(null, $client, $url, $query);
 
 		$this->assertNull($result);
 	}
 
 	#[Group('web-oauth')]
+	#[RunInSeparateProcess]
 	#[Test]
 	#[TestWith([['error' => 'invalid_grant']], 'token response error')]
 	#[TestWith([null], 'missing token response')]
@@ -255,7 +271,8 @@ final class UnitTests extends AbstractAuthorizationTestCase
 
 		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
 		$url = 'https://example.invalid/callback';
-		$query = ['code' => 'test-code'];
+		$state = $this->issueWebOauthTestState($url);
+		$query = ['code' => 'test-code', 'state' => $state];
 
 		$result = $authorize->invoke(null, $client, $url, $query);
 
@@ -263,13 +280,15 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	}
 
 	#[Group('web-oauth')]
+	#[RunInSeparateProcess]
 	#[Test]
 	public function successfulWebOauthUsesConfiguredCallback(): void
 	{
 		$client = $this->createPartialMock(
 			Client::class,
 			['fetchAccessTokenWithAuthCode']);
-		$client->setRedirectUri('http://localhost:8000/callback');
+		$url = 'http://localhost:8000/callback';
+		$client->setRedirectUri($url);
 
 		$token = ['access_token' => 'test-web-token'];
 		$exchange = $client->expects($this->once());
@@ -277,12 +296,43 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$tokenExchange->willReturn($token);
 
 		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
-		$query = ['code' => 'test-code'];
+		$state = $this->issueWebOauthTestState($url);
+		$query = ['code' => 'test-code', 'state' => $state];
 		$result = $authorize->invoke(null, $client, null, $query);
+		$replayed = $authorize->invoke(null, $client, null, $query);
 		$actual = $client->getAccessToken();
 
 		$this->assertSame($client, $result);
 		$this->assertSame($token, $actual);
+		$this->assertNull($replayed);
+	}
+
+	#[Group('web-oauth')]
+	#[RunInSeparateProcess]
+	#[Test]
+	#[TestWith([null], 'missing state')]
+	#[TestWith(['unrecognized-state'], 'mismatched state')]
+	#[TestWith([['invalid']], 'array state')]
+	public function invalidWebOauthStateSkipsExchange(mixed $state): void
+	{
+		$url = 'https://example.invalid/callback';
+		$this->issueWebOauthTestState($url);
+
+		$client = $this->createMock(Client::class);
+		$exchange = $client->expects($this->never());
+		$exchange->method('fetchAccessTokenWithAuthCode');
+
+		$query = ['code' => 'test-code'];
+
+		if ($state !== null)
+		{
+			$query['state'] = $state;
+		}
+
+		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
+		$result = $authorize->invoke(null, $client, $url, $query);
+
+		$this->assertNull($result);
 	}
 
 	public function testDiscoverFail()
@@ -565,6 +615,26 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			'http://localhost:8000/test.php');
 
 		$this->assertNull($client);
+	}
+
+	private function issueWebOauthTestState(string $callbackUrl): string
+	{
+		if ($this->webOauthSessionStarted === false)
+		{
+			session_save_path($this->workingDirectory);
+			$this->webOauthSessionStarted = session_start();
+
+			$this->assertTrue($this->webOauthSessionStarted);
+		}
+
+		$prepareState = new \ReflectionMethod(
+			Authorizer::class,
+			'prepareWebOauthState');
+		$state = $prepareState->invoke(null, $callbackUrl, null);
+
+		$this->assertIsString($state);
+
+		return $state;
 	}
 
 	private function writeLocalTokenFixture(): array

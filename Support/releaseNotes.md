@@ -8,3 +8,4 @@
 - Load existing token files without rewriting them.
 - Preserve existing token files when saving new tokens fails.
 - Handle web OAuth configuration, consent, and token exchange failures cleanly.
+- Validate and consume one-time web OAuth state before exchanging a code.

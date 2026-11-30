@@ -30,6 +30,16 @@ namespace DigitalZenWorks\GoogleApiAuthorization;
 class Authorizer
 {
 	/**
+	 * @var string Session key for pending web OAuth states.
+	 */
+	private const WEB_OAUTH_STATE_KEY = 'digitalzenworks.google-api-oauth';
+
+	/**
+	 * @var int Maximum pending web sign-ins per browser session.
+	 */
+	private const MAX_WEB_OAUTH_STATES = 8;
+
+	/**
 	 * Name.
 	 *
 	 * @var string
@@ -737,9 +747,8 @@ class Authorizer
 		array $query): ?object
 	{
 		$authorizedClient = null;
-		$hasError = array_key_exists('error', $query);
 
-		if ($client !== null && $hasError === false)
+		if ($client !== null)
 		{
 			$callbackUrl = $redirectUrl ?? $client->getRedirectUri();
 			$validUrl = filter_var($callbackUrl, FILTER_VALIDATE_URL);
@@ -763,22 +772,17 @@ class Authorizer
 				{
 					$client->setRedirectUri($validUrl);
 					$hasCode = array_key_exists('code', $query);
+					$hasError = array_key_exists('error', $query);
+					$hasState = array_key_exists('state', $query);
 
-					if ($hasCode === true)
+					if ($hasCode === true || $hasError === true || $hasState === true)
 					{
 						$authorizedClient =
-							self::exchangeWebOauthCode($client, $query['code']);
+							self::handleWebOauthCallback($client, $validUrl, $query);
 					}
 					else
 					{
-						$headersSent = headers_sent();
-
-						if ($headersSent === false)
-						{
-							$authorizationUrl = $client->createAuthUrl();
-							header('Location: ' . $authorizationUrl);
-							$authorizedClient = $client;
-						}
+						$authorizedClient = self::redirectWebOauth($client, $validUrl);
 					}
 				}
 				catch (\Exception)
@@ -789,6 +793,207 @@ class Authorizer
 		}
 
 		return $authorizedClient;
+	}
+
+	/**
+	 * Redirect to Google with a state value stored in the browser session.
+	 *
+	 * @param \Google\Client $client      The configured Google client.
+	 * @param string         $callbackUrl The callback URL.
+	 *
+	 * @return ?object
+	 */
+	private static function redirectWebOauth(
+		\Google\Client $client,
+		string $callbackUrl): ?object
+	{
+		$redirectedClient = null;
+		$headersSent = headers_sent();
+
+		if ($headersSent === false)
+		{
+			$state = self::prepareWebOauthState($callbackUrl, null);
+
+			if ($state !== null)
+			{
+				$client->setState($state);
+				$authorizationUrl = $client->createAuthUrl();
+				header('Location: ' . $authorizationUrl);
+				$redirectedClient = $client;
+			}
+		}
+
+		return $redirectedClient;
+	}
+
+	/**
+	 * Consume the state before processing a browser callback.
+	 *
+	 * @param \Google\Client $client      The configured Google client.
+	 * @param string         $callbackUrl The callback URL.
+	 * @param array          $query       The browser request parameters.
+	 *
+	 * @return ?object
+	 */
+	private static function handleWebOauthCallback(
+		\Google\Client $client,
+		string $callbackUrl,
+		array $query): ?object
+	{
+		$authorizedClient = null;
+		$receivedState = $query['state'] ?? null;
+		$isStringState = is_string($receivedState);
+
+		if ($isStringState === true && $receivedState !== '')
+		{
+			$state = self::prepareWebOauthState($callbackUrl, $receivedState);
+			$hasError = array_key_exists('error', $query);
+
+			if ($state !== null && $hasError === false)
+			{
+				$code = $query['code'] ?? null;
+				$authorizedClient = self::exchangeWebOauthCode($client, $code);
+			}
+		}
+
+		return $authorizedClient;
+	}
+
+	// Session failures use the existing web OAuth warning.
+	// phpcs:disable Generic.PHP.NoSilencedErrors
+	/**
+	 * Issue or consume state using the caller's session or a short-lived lock.
+	 *
+	 * @param string $callbackUrl   The callback URL.
+	 * @param string $receivedState The state returned by Google, if present.
+	 *
+	 * @return ?string
+	 */
+	private static function prepareWebOauthState(
+		string $callbackUrl,
+		?string $receivedState): ?string
+	{
+		$state = null;
+		$hasSessionSupport = function_exists('session_status');
+
+		if ($hasSessionSupport === true)
+		{
+			$sessionStatus = session_status();
+			$startedSession = false;
+			$headersSent = headers_sent();
+
+			if ($sessionStatus === PHP_SESSION_NONE && $headersSent === false)
+			{
+				$startedSession = @session_start(
+					['use_only_cookies' => true, 'use_strict_mode' => true]);
+			}
+
+			if ($sessionStatus === PHP_SESSION_ACTIVE || $startedSession === true)
+			{
+				try
+				{
+					if ($receivedState === null)
+					{
+						$state = self::issueWebOauthState($callbackUrl);
+					}
+					else
+					{
+						$state = self::consumeWebOauthState($callbackUrl, $receivedState);
+					}
+				}
+				finally
+				{
+					if ($startedSession === true)
+					{
+						$saved = @session_write_close();
+
+						if ($saved === false)
+						{
+							$state = null;
+						}
+					}
+				}
+			}
+		}
+
+		return $state;
+	}
+
+	// phpcs:enable Generic.PHP.NoSilencedErrors
+
+	/**
+	 * Register a separate state for each pending browser sign-in.
+	 *
+	 * @param string $callbackUrl The callback URL.
+	 *
+	 * @return string
+	 */
+	private static function issueWebOauthState(string $callbackUrl): string
+	{
+		$randomBytes = random_bytes(32);
+		$state = bin2hex($randomBytes);
+		$pendingStates = self::getPendingWebOauthStates();
+		$pendingStates[$state] = $callbackUrl;
+
+		$_SESSION[self::WEB_OAUTH_STATE_KEY] =
+			array_slice($pendingStates, -self::MAX_WEB_OAUTH_STATES, null, true);
+
+		return $state;
+	}
+
+	/**
+	 * Remove the matching state before exchanging a callback code.
+	 *
+	 * @param string $callbackUrl   The callback URL.
+	 * @param string $receivedState The state returned by Google.
+	 *
+	 * @return ?string
+	 */
+	private static function consumeWebOauthState(
+		string $callbackUrl,
+		string $receivedState): ?string
+	{
+		$matchedState = null;
+		$pendingStates = self::getPendingWebOauthStates();
+
+		foreach ($pendingStates as $state => $savedCallbackUrl)
+		{
+			$isStringState = is_string($state);
+
+			if ($isStringState === true && $callbackUrl === $savedCallbackUrl)
+			{
+				$matches = hash_equals($state, $receivedState);
+
+				if ($matches === true)
+				{
+					unset($pendingStates[$state]);
+					$_SESSION[self::WEB_OAUTH_STATE_KEY] = $pendingStates;
+					$matchedState = $state;
+
+					break;
+				}
+			}
+		}
+
+		return $matchedState;
+	}
+
+	/**
+	 * Get the pending authorization requests for the active session.
+	 *
+	 * @return array
+	 */
+	private static function getPendingWebOauthStates(): array
+	{
+		$pendingStates = $_SESSION[self::WEB_OAUTH_STATE_KEY] ?? [];
+		$isArray = is_array($pendingStates);
+
+		if ($isArray === false)
+		{
+			$pendingStates = [];
+		}
+
+		return $pendingStates;
 	}
 
 	/**
