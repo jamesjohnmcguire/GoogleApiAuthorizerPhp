@@ -164,8 +164,9 @@ class Authorizer
 			$redirectUrl,
 			$showWarnings);
 
-		// Web OAuth already handled the request when explicitly selected.
-		if ($mode !== Mode::OAuth || PHP_SAPI === 'cli')
+		// Avoid prompting again after an explicitly selected interactive mode.
+		if (($mode !== Mode::OAuth || PHP_SAPI === 'cli') &&
+			($mode !== Mode::Request || PHP_SAPI !== 'cli'))
 		{
 			$client = self::finalFallBack(
 				$client,
@@ -408,26 +409,30 @@ class Authorizer
 		}
 		else
 		{
-			$client = self::setClient(
-				$credentialsFilePath,
-				$name,
-				$scopes,
-				true,
-				$showWarnings);
-
-			if ($client !== null)
+			try
 			{
-				$authorizationUrl = $client->createAuthUrl();
-				$authorizationCode =
-					self::promptForAuthorizationCodeCli($authorizationUrl);
-		
-				$accessToken =
-					$client->fetchAccessTokenWithAuthCode($authorizationCode);
-				$client = self::setAccessToken(
-					$client,
-					$accessToken,
-					$tokensFilePath,
+				$configuredClient = self::setClient(
+					$credentialsFilePath,
+					$name ?? '',
+					$scopes ?? [],
+					true,
 					$showWarnings);
+
+				if ($configuredClient !== null)
+				{
+					$client = self::authorizeCliOauth(
+						$configuredClient,
+						$tokensFilePath,
+						$showWarnings,
+						STDIN);
+				}
+			}
+			catch (\Exception)
+			{
+				if ($showWarnings === true)
+				{
+					echo 'WARNING: CLI OAuth authorization failed' . PHP_EOL;
+				}
 			}
 		}
 
@@ -1180,24 +1185,125 @@ class Authorizer
 	}
 
 	/**
-	 * Prompt for authorization code CLI method.
+	 * Read a CLI consent result and persist a successful token exchange.
 	 *
-	 * Prompts the user the authorization code in the command line interface.
+	 * @param \Google\Client $client         The configured Google client.
+	 * @param string|null    $tokensFilePath The destination token file.
+	 * @param boolean        $showWarnings   Whether to report failures.
+	 * @param resource       $input          The stream supplying the code.
 	 *
-	 * @param string $authorizationUrl The authorization URL to use.
+	 * @return ?object
+	 */
+	private static function authorizeCliOauth(
+		\Google\Client $client,
+		?string $tokensFilePath,
+		bool $showWarnings,
+		$input): ?object
+	{
+		$authorizedClient = null;
+		$warning = 'WARNING: CLI OAuth authorization failed';
+		$redirectUri = $client->getRedirectUri();
+		$hasSupportedRedirect = self::hasCliOauthRedirect($redirectUri);
+
+		if ($hasSupportedRedirect === true)
+		{
+			try
+			{
+				$authorizationUrl = $client->createAuthUrl();
+				$authorizationCode =
+					self::promptForAuthorizationCodeCli($authorizationUrl, $input);
+
+				if ($authorizationCode !== null)
+				{
+					$accessToken =
+						$client->fetchAccessTokenWithAuthCode($authorizationCode);
+					$hasValidToken = self::isValidAccessToken($accessToken);
+
+					if ($hasValidToken === true)
+					{
+						$authorizedClient = self::setAccessToken(
+							$client,
+							$accessToken,
+							$tokensFilePath,
+							$showWarnings);
+					}
+				}
+			}
+			catch (\Exception)
+			{
+				$authorizedClient = null;
+			}
+		}
+		else
+		{
+			$warning = 'WARNING: CLI OAuth requires a supported callback URL';
+		}
+
+		if ($authorizedClient === null && $showWarnings === true)
+		{
+			echo $warning . PHP_EOL;
+		}
+
+		return $authorizedClient;
+	}
+
+	/**
+	 * Check for a configured redirect that Google has not retired.
 	 *
-	 * @return string
+	 * @param mixed $redirectUri The redirect URI configured on the client.
+	 *
+	 * @return boolean
+	 */
+	private static function hasCliOauthRedirect(mixed $redirectUri): bool
+	{
+		$isSupported = false;
+		$isString = is_string($redirectUri);
+
+		if ($isString === true && $redirectUri !== '')
+		{
+			$retiredRedirects =
+			[
+				'oob',
+				'urn:ietf:wg:oauth:2.0:oob',
+				'urn:ietf:wg:oauth:2.0:oob:auto'
+			];
+			$normalizedUri = strtolower($redirectUri);
+			$isRetired = in_array($normalizedUri, $retiredRedirects, true);
+			$isSupported = !$isRetired;
+		}
+
+		return $isSupported;
+	}
+
+	/**
+	 * Prompt for a code in the terminal.
+	 *
+	 * @param string   $authorizationUrl The URL for consent.
+	 * @param resource $input            The stream supplying the code.
+	 *
+	 * @return ?string
 	 */
 	private static function promptForAuthorizationCodeCli(
-		string $authorizationUrl): string
+		string $authorizationUrl,
+		$input): ?string
 	{
 		echo 'Open the following link in your browser:' . PHP_EOL;
 		echo $authorizationUrl . PHP_EOL;
 		echo 'Enter verification code: ';
-		$authorizationCode = fgets(STDIN);
-		$authorizationCode = trim($authorizationCode, " \n\r\t\v\x00");
+		$code = null;
+		$line = fgets($input);
 
-		return $authorizationCode;
+		if ($line !== false)
+		{
+			$candidate = trim($line, " \n\r\t\v\x00");
+
+			if ($candidate !== '')
+			{
+				$code = $candidate;
+			}
+		}
+
+		return $code;
 	}
 
 	/**

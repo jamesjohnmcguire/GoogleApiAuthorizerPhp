@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\MockObject\MockObject;
 
 final class UnitTests extends AbstractAuthorizationTestCase
 {
@@ -335,6 +336,79 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$this->assertNull($result);
 	}
 
+	#[Group('cli-oauth')]
+	#[Test]
+	#[TestWith([null], 'no redirect')]
+	#[TestWith(['oob'], 'short out-of-band redirect')]
+	#[TestWith(['urn:ietf:wg:oauth:2.0:oob'], 'out-of-band redirect')]
+	#[TestWith(['urn:ietf:wg:oauth:2.0:oob:auto'], 'automatic out-of-band redirect')]
+	public function unsupportedCliOauthRedirectSkipsPrompt(?string $url): void
+	{
+		$client = $this->createMock(Client::class);
+		$redirect = $client->method('getRedirectUri');
+		$redirect->willReturn($url);
+
+		$prompt = $client->expects($this->never());
+		$prompt->method('createAuthUrl');
+
+		$this->expectOutputString(
+			'WARNING: CLI OAuth requires a supported callback URL' . PHP_EOL);
+
+		$result = $this->runCliOauth($client, '', true);
+
+		$this->assertNull($result);
+	}
+
+	#[Group('cli-oauth')]
+	#[Test]
+	#[TestWith([''], 'closed input')]
+	#[TestWith([" \t\n"], 'blank code')]
+	public function cancelledCliOauthSkipsExchange(string $input): void
+	{
+		$client = $this->createCliOauthClientMock();
+		$exchange = $client->expects($this->never());
+		$exchange->method('fetchAccessTokenWithAuthCode');
+
+		$this->expectOutputRegex('/Enter verification code: $/');
+
+		$result = $this->runCliOauth($client, $input, false);
+
+		$this->assertNull($result);
+	}
+
+	#[Group('cli-oauth')]
+	#[Test]
+	#[TestWith([['error' => 'invalid_grant']], 'token response error')]
+	#[TestWith([['access_token' => '']], 'empty token')]
+	#[TestWith([null, true], 'exchange exception')]
+	public function failedCliOauthExchangePreservesTokenFile(
+		?array $response,
+		bool $throws = false): void
+	{
+		$client = $this->createCliOauthClientMock();
+		$exchange = $client->expects($this->once());
+		$tokenExchange = $exchange->method('fetchAccessTokenWithAuthCode');
+
+		if ($throws === true)
+		{
+			$exception = new \RuntimeException('Test error');
+			$tokenExchange->willThrowException($exception);
+		}
+		else
+		{
+			$tokenExchange->willReturn($response);
+		}
+
+		$previousContents = file_get_contents($this->tokensFilePath);
+		$this->expectOutputRegex('/Enter verification code: $/');
+
+		$result = $this->runCliOauth($client, 'test-code', false);
+		$actualContents = file_get_contents($this->tokensFilePath);
+
+		$this->assertNull($result);
+		$this->assertSame($previousContents, $actualContents);
+	}
+
 	public function testDiscoverFail()
 	{
 		$client = Authorizer::authorize(
@@ -615,6 +689,47 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			'http://localhost:8000/test.php');
 
 		$this->assertNull($client);
+	}
+
+	private function createCliOauthClientMock(): Client&MockObject
+	{
+		$client = $this->createMock(Client::class);
+		$redirect = $client->method('getRedirectUri');
+		$redirect->willReturn('http://localhost/callback');
+		$authorizationUrl = $client->method('createAuthUrl');
+		$authorizationUrl->willReturn('https://example.invalid/consent');
+
+		return $client;
+	}
+
+	private function runCliOauth(
+		Client $client,
+		string $input,
+		bool $showWarnings): ?object
+	{
+		$stream = fopen('php://memory', 'r+');
+		$this->assertIsResource($stream);
+
+		try
+		{
+			fwrite($stream, $input);
+			rewind($stream);
+			$authorize = new \ReflectionMethod(
+				Authorizer::class,
+				'authorizeCliOauth');
+			$result = $authorize->invoke(
+				null,
+				$client,
+				$this->tokensFilePath,
+				$showWarnings,
+				$stream);
+		}
+		finally
+		{
+			fclose($stream);
+		}
+
+		return $result;
 	}
 
 	private function issueWebOauthTestState(string $callbackUrl): string
