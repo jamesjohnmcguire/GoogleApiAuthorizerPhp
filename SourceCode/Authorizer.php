@@ -409,7 +409,8 @@ class Authorizer
 				$client = self::setAccessToken(
 					$client,
 					$accessToken,
-					$tokensFilePath);
+					$tokensFilePath,
+					$showWarnings);
 			}
 		}
 
@@ -874,7 +875,7 @@ class Authorizer
 	 * Sets the access token in the client and stores the tokens in a file.
 	 *
 	 * @param object  $client         The client object.
-	 * @param array   $tokens         The authorization URL to use.
+	 * @param array   $tokens         The token response from Google.
 	 * @param string  $tokensFilePath The tokens json file.
 	 * @param boolean $showWarnings   Indicates whether to output warnings or
 	 *                                not.
@@ -900,13 +901,17 @@ class Authorizer
 				$client->setAccessToken($tokens);
 				$updatedClient = $client;
 
-				$json = json_encode($tokens);
-
 				$isEmpty = empty($tokensFilePath);
 
 				if ($isEmpty === false)
 				{
-					file_put_contents($tokensFilePath, $json);
+					$saved = self::saveTokenFile($tokensFilePath, $tokens);
+
+					if ($saved === false && $showWarnings === true)
+					{
+						echo 'WARNING: Could not save token file - ' .
+							$tokensFilePath . PHP_EOL;
+					}
 				}
 			}
 		}
@@ -933,6 +938,60 @@ class Authorizer
 
 		return $updatedClient;
 	}
+
+	// The caller reports filesystem failures through showWarnings.
+	// phpcs:disable Generic.PHP.NoSilencedErrors
+	/**
+	 * Save a complete token response before replacing the destination file.
+	 *
+	 * @param string $tokensFilePath The destination file.
+	 * @param array  $tokens         The token response.
+	 *
+	 * @return boolean
+	 */
+	private static function saveTokenFile(
+		string $tokensFilePath,
+		array $tokens): bool
+	{
+		$saved = false;
+		$temporaryPath = false;
+		$json = json_encode($tokens);
+		$directory = realpath(dirname($tokensFilePath));
+
+		if ($json !== false && $directory !== false)
+		{
+			$temporaryPath = @tempnam($directory, '.ga');
+		}
+
+		if ($temporaryPath !== false)
+		{
+			try
+			{
+				$temporaryDirectory = realpath(dirname($temporaryPath));
+
+				if ($temporaryDirectory === $directory)
+				{
+					$expectedBytes = strlen($json);
+					$bytesWritten = @file_put_contents($temporaryPath, $json);
+
+					if ($bytesWritten === $expectedBytes)
+					{
+						$saved = @rename($temporaryPath, $tokensFilePath);
+					}
+				}
+			}
+			finally
+			{
+				if ($saved === false)
+				{
+					@unlink($temporaryPath);
+				}
+			}
+		}
+
+		return $saved;
+	}
+	// phpcs:enable Generic.PHP.NoSilencedErrors
 
 	/**
 	 * Set client method.

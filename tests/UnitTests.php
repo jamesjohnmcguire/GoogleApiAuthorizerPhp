@@ -131,6 +131,72 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$this->assertNull($client);
 	}
 
+	#[Group('token-persistence')]
+	#[Test]
+	public function completeTokenResponseReplacesExistingFile(): void
+	{
+		$tokens = ['access_token' => 'replacement-token'];
+		$client = new Client();
+		$applyToken = new \ReflectionMethod(Authorizer::class, 'setAccessToken');
+
+		$result = $applyToken->invoke(
+			null,
+			$client,
+			$tokens,
+			$this->tokensFilePath,
+			false);
+
+		$contents = file_get_contents($this->tokensFilePath);
+		$savedTokens = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+
+		$this->assertSame($client, $result);
+		$this->assertSame($tokens, $savedTokens);
+	}
+
+	#[Group('token-persistence')]
+	#[Test]
+	public function encodingFailurePreservesExistingTokenFile(): void
+	{
+		$tokens = ['access_token' => "\xFF"];
+		$client = new Client();
+		$applyToken = new \ReflectionMethod(Authorizer::class, 'setAccessToken');
+		$previousContents = file_get_contents($this->tokensFilePath);
+		$warning = 'WARNING: Could not save token file - ' .
+			$this->tokensFilePath . PHP_EOL;
+
+		$this->expectOutputString($warning);
+
+		$result = $applyToken->invoke(
+			null,
+			$client,
+			$tokens,
+			$this->tokensFilePath,
+			true);
+
+		$actualContents = file_get_contents($this->tokensFilePath);
+
+		$this->assertSame($client, $result);
+		$this->assertSame($previousContents, $actualContents);
+	}
+
+	#[Group('token-persistence')]
+	#[Test]
+	public function replacementFailureRemovesTemporaryFile(): void
+	{
+		$tokens = ['access_token' => 'replacement-token'];
+		$client = new Client();
+		$applyToken = new \ReflectionMethod(Authorizer::class, 'setAccessToken');
+		$previousFiles = scandir($this->workingDirectory);
+
+		$this->expectOutputString('');
+
+		$result = $applyToken->invoke(null, $client, $tokens, '.', false);
+		$actualFiles = scandir($this->workingDirectory);
+
+		$this->assertSame($client, $result);
+		$this->assertSame($previousFiles, $actualFiles);
+	}
+
 	public function testDiscoverFail()
 	{
 		$client = Authorizer::authorize(
