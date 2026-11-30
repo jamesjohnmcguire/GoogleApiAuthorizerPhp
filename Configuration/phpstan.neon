@@ -1,0 +1,9 @@
+parameters:
+	level: 3
+	paths:
+		- ../SourceCode
+		- ../tests
+	excludePaths:
+		analyseAndScan:
+			- ../SourceCode/vendor
+			- ../tests/test.php

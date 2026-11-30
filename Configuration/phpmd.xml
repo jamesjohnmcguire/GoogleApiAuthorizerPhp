@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Google API Authorization Code Quality"
+    xmlns="https://phpmd.org/xml/ruleset/1.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://phpmd.org/xml/ruleset/1.0.0
+        https://phpmd.org/xml/ruleset_xml_schema_1.0.0.xsd">
+    <description>Check complexity, design, and unused code.</description>
+    <exclude-pattern>*/tests/test.php</exclude-pattern>
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+    <rule ref="rulesets/codesize.xml"/>
+    <rule ref="rulesets/design.xml"/>
+    <rule ref="rulesets/unusedcode.xml"/>
+</ruleset>

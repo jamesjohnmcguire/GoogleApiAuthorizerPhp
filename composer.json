@@ -41,7 +41,8 @@
 		"phpcsstandards/phpcsextra": "^1.2",
 		"phpstan/phpstan": "^2.3",
 		"phpunit/phpunit": "^13.3",
-		"squizlabs/php_codesniffer": "^4.0.4"
+		"squizlabs/php_codesniffer": "^4.0.4",
+		"phpmd/phpmd": "^3.0"
 	},
 	"scripts": {
 		"test": "@php SourceCode/vendor/bin/phpunit --configuration tests/phpunit.xml"

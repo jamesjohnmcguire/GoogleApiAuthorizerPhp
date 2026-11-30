@@ -16,11 +16,19 @@ ECHO Security audit:
 CALL composer audit --locked
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
+ECHO Analyzing PHP types...
+php SourceCode\vendor\bin\phpstan analyse --configuration=Configuration/phpstan.neon --no-progress
+IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
+
+ECHO Checking code quality...
+php SourceCode\vendor\bin\phpmd analyze --no-progress --ruleset=Configuration/phpmd.xml --threads=1 SourceCode tests
+IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
+
 ECHO Checking source code style...
-php SourceCode\vendor\bin\phpcs -sp --standard=Configuration/ruleset.xml SourceCode
+php SourceCode\vendor\bin\phpcs --standard=Configuration/ruleset.xml SourceCode
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 ECHO Checking test code style...
-php SourceCode\vendor\bin\phpcs -sp --standard=Configuration/ruleset.tests.xml tests
+php SourceCode\vendor\bin\phpcs --standard=Configuration/ruleset.tests.xml tests
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
 ECHO Testing...
