@@ -123,6 +123,10 @@ If you have a suggestion that would make this better, please fork the repo and c
 4. Push to the Branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
+### Tests
+
+Run the offline suite with `.\DevelopmentTools\unittests.cmd`. To run the live Google Drive suite, set `GOOGLEAPIAUTHORIZER_TEST_DIRECTORY` to a directory containing `credentials.json`, `ServiceAccount.json`, and `tokens.json` for a test account, then run `.\DevelopmentTools\unittests.cmd --testsuite integration`. The suite uses a temporary copy of the token file.
+
 ### Coding style
 Please match the current coding style.  Most notably:  
 1. One operation per line

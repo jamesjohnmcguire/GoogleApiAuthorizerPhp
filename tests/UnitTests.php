@@ -4,124 +4,61 @@ declare(strict_types=1);
 
 namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 
-$root = dirname(__DIR__, 1);
-
-require_once $root . '/SourceCode/vendor/autoload.php';
-require_once $root . '/SourceCode/GoogleApiAuthorization.php';
-
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
-use PHPUnit\Framework\TestCase;
+use Google\Client;
+use RuntimeException;
 
-final class UnitTests extends TestCase
+final class UnitTests extends AuthorizationTestCase
 {
-	protected ?string $credentialsDirectory;
-	protected ?string $credentialsFilePath = 'credentials.json';
-	protected ?string $serviceAccountFilePath = 'ServiceAccount.json';
-	protected ?string $tokensFilePath = 'tokens.json';
+	private string $credentialsFilePath = 'credentials.json';
+	private string $tokensFilePath = 'tokens.json';
+	private array $tokens = ['access_token' => 'test-token'];
 
-	public function setUp() : void
+	protected function setUp(): void
 	{
-		global $argv;
+		parent::setUp();
 
-		if (!empty($argv[5]))
+		$credentials =
+		[
+			'web' =>
+			[
+				'client_id' => 'test-client-id',
+				'client_secret' => 'test-client-secret',
+				'redirect_uris' => ['http://localhost'],
+			],
+		];
+
+		$credentialsJson = json_encode($credentials, JSON_THROW_ON_ERROR);
+		$tokensJson = json_encode($this->tokens, JSON_THROW_ON_ERROR);
+		if (file_put_contents($this->credentialsFilePath, $credentialsJson)
+			=== false || file_put_contents($this->tokensFilePath, $tokensJson)
+			=== false)
 		{
-			$this->credentialsFilePath = $argv[5];
-		}
-
-		$this->credentialsDirectory =
-			getenv('GOOGLEAPIAUTHORIZER_TEST_DIRECTORY');
-
-		if ($this->credentialsDirectory !== false)
-		{
-			$this->credentialsFilePath = $this->credentialsDirectory . '/' .
-				$this->credentialsFilePath;
-
-			$this->serviceAccountFilePath = $this->credentialsDirectory . '/' .
-				$this->serviceAccountFilePath;
-
-			$this->tokensFilePath = $this->credentialsDirectory . '/' .
-				$this->tokensFilePath;
+			throw new RuntimeException('Cannot write token test fixtures.');
 		}
 	}
 
-	public static function setUpBeforeClass() : void
+	public function testSanityCheck(): void
 	{
+		$this->assertTrue(true);
 	}
 
-	public function tearDown() : void
+	public function testTokenFileConfiguresClient(): void
 	{
-	}
-
-	public function testSantityCheck()
-	{
-		$result = true;
-
-		$this->assertTrue($result);
-	}
-
-	public function testDiscoverAllFilesNoEnvironmentVariableSuccess()
-	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
-		$client = Authorizer::authorize(
-			Mode::Discover,
+		$client = Authorizer::authorizeToken(
 			$this->credentialsFilePath,
-			$this->serviceAccountFilePath,
 			$this->tokensFilePath,
 			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
-			'http://localhost:8000/test.php',
-			['promptUser' => false, 'showWarnings' => false]);
+			false);
 
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoverAllFilesSuccess()
-	{
-		$client = Authorizer::authorize(
-			Mode::Discover,
-			$this->credentialsFilePath,
-			$this->serviceAccountFilePath,
-			$this->tokensFilePath,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			'http://localhost:8000/test.php',
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoverCredentialsFilesSuccess()
-	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
-		$client = Authorizer::authorize(
-			Mode::Discover,
-			$this->credentialsFilePath,
-			null,
-			$this->tokensFilePath,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			'http://localhost:8000/test.php',
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
+		$this->assertInstanceOf(Client::class, $client);
+		$this->assertSame($this->tokens, $client->getAccessToken());
 	}
 
 	public function testDiscoverFail()
 	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
 		$client = Authorizer::authorize(
 			Mode::Discover,
 			null,
@@ -137,9 +74,6 @@ final class UnitTests extends TestCase
 
 	public function testDiscoverObjectFail()
 	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
 		$authorizer = new Authorizer('Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
@@ -152,221 +86,10 @@ final class UnitTests extends TestCase
 			'http://localhost:8000/test.php');
 
 		$this->assertNull($client);
-	}
-
-	public function testDiscoveryObjectCredentialsFilesSuccess()
-	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::Discover,
-			$this->credentialsFilePath,
-			null,
-			$this->tokensFilePath,
-			'http://localhost:8000/test.php');
-	
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoveryObjectServiceAccountEnvironmentVariableSuccess()
-	{
-		$serviceAccountFilePath = realpath($this->serviceAccountFilePath);
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS=' .
-			$serviceAccountFilePath;
-		putenv($environmentVariable);
-
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::Discover,
-			null,
-			null,
-			null,
-			'http://localhost:8000/test.php');
-	
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoveryObjectServiceAccountFileSuccess()
-	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::Discover,
-			null,
-			$this->serviceAccountFilePath,
-			null,
-			'http://localhost:8000/test.php');
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoveryObjectSuccess()
-	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::Discover,
-			$this->credentialsFilePath,
-			$this->serviceAccountFilePath,
-			$this->tokensFilePath,
-			'http://localhost:8000/test.php');
-	
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoveryObjectTokensSuccess()
-	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::Discover,
-			$this->credentialsFilePath,
-			null,
-			$this->tokensFilePath,
-			'http://localhost:8000/test.php');
-	
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoverServiceAccountFileNoEnvironmentVariableSuccess()
-	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
-		$client = Authorizer::authorize(
-			Mode::Discover,
-			null,
-			$this->serviceAccountFilePath,
-			null,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			'http://localhost:8000/test.php',
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoverServiceAccountEnvironmentVariableSuccess()
-	{
-		$serviceAccountFilePath = realpath($this->serviceAccountFilePath);
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS=' .
-			$serviceAccountFilePath;
-		putenv($environmentVariable);
-
-		$client = Authorizer::authorize(
-			Mode::Discover,
-			null,
-			null,
-			null,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			'http://localhost:8000/test.php',
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoverServiceAccountFileSuccess()
-	{
-		$client = Authorizer::authorize(
-			Mode::Discover,
-			null,
-			$this->serviceAccountFilePath,
-			null,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			'http://localhost:8000/test.php',
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testDiscoverTokensSuccess()
-	{
-		$client = Authorizer::authorize(
-			Mode::Discover,
-			$this->credentialsFilePath,
-			null,
-			$this->tokensFilePath,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			'http://localhost:8000/test.php',
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testServiceAccountDirectEnvironmentVariableSuccess()
-	{
-		$serviceAccountFilePath = realpath($this->serviceAccountFilePath);
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS=' .
-			$serviceAccountFilePath;
-		putenv($environmentVariable);
-
-		$client = Authorizer::authorizeServiceAccount(
-			null,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			false);
-	
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testServiceAccountDirectFileSuccess()
-	{
-		$client = Authorizer::authorizeServiceAccount(
-			$this->serviceAccountFilePath,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			false);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
 	}
 
 	public function testServiceAccountDirectNoFileOrEnvironementVariableFail()
 	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
 		$client = Authorizer::authorizeServiceAccount(
 			null,
 			'Google Drive API File Uploader',
@@ -376,50 +99,8 @@ final class UnitTests extends TestCase
 		$this->assertNull($client);
 	}
 
-	public function testServiceAccountEnvironmentVariableSuccess()
-	{
-		$serviceAccountFilePath = realpath($this->serviceAccountFilePath);
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS=' .
-			$serviceAccountFilePath;
-		putenv($environmentVariable);
-
-		$client = Authorizer::authorize(
-			Mode::ServiceAccount,
-			null,
-			null,
-			null,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			null,
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testServiceAccountFileSuccess()
-	{
-		$client = Authorizer::authorize(
-			Mode::ServiceAccount,
-			null,
-			$this->serviceAccountFilePath,
-			null,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			null,
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
 	public function testServiceAccountNoEnvironementVariableOrFileFail()
 	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
 		$client = Authorizer::authorize(
 			Mode::ServiceAccount,
 			null,
@@ -433,55 +114,8 @@ final class UnitTests extends TestCase
 		$this->assertNull($client);
 	}
 
-	public function testServiceAccountObjectEnvironementVariableSuccess()
-	{
-		$serviceAccountFilePath = realpath($this->serviceAccountFilePath);
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS=' .
-			$serviceAccountFilePath;
-		putenv($environmentVariable);
-
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::ServiceAccount,
-			null,
-			null,
-			null,
-			'http://localhost:8000/test.php');
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testServiceAccountObjectFileSuccess()
-	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::ServiceAccount,
-			null,
-			$this->serviceAccountFilePath,
-			null,
-			'http://localhost:8000/test.php');
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
 	public function testServiceAccountObjectNoEnvironementVariableOrFileFail()
 	{
-		$environmentVariable = 'GOOGLE_APPLICATION_CREDENTIALS';
-		putenv($environmentVariable);
-
 		$authorizer = new Authorizer('Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			['promptUser' => false, 'showWarnings' => false]);
@@ -520,32 +154,18 @@ final class UnitTests extends TestCase
 		$this->assertNull($client);
 	}
 
-	public function testTokensDirectSuccess()
-	{
-		$client = Authorizer::authorizeToken(
-			$this->credentialsFilePath,
-			$this->tokensFilePath,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			false);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
 	public function testTokensFailNoCredentials()
 	{
 		$client = Authorizer::authorize(
 			Mode::Token,
 			null,
 			null,
-			null,
+			$this->tokensFilePath,
 			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			null,
 			['promptUser' => false, 'showWarnings' => false]);
-	
+
 		$this->assertNull($client);
 	}
 
@@ -560,7 +180,7 @@ final class UnitTests extends TestCase
 			['https://www.googleapis.com/auth/drive'],
 			null,
 			['promptUser' => false, 'showWarnings' => false]);
-	
+
 		$this->assertNull($client);
 	}
 
@@ -590,21 +210,6 @@ final class UnitTests extends TestCase
 		$this->assertNull($client);
 	}
 
-	public function testTokensObjectDirectSuccess()
-	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorizeToken(
-			$this->credentialsFilePath,
-			$this->tokensFilePath);
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
 	public function testTokensObjectFailNoCredentials()
 	{
 		$authorizer = new Authorizer('Google Drive API File Uploader',
@@ -615,7 +220,7 @@ final class UnitTests extends TestCase
 			Mode::Token,
 			null,
 			null,
-			null,
+			$this->tokensFilePath,
 			'http://localhost:8000/test.php');
 
 		$this->assertNull($client);
@@ -635,55 +240,5 @@ final class UnitTests extends TestCase
 			'http://localhost:8000/test.php');
 
 		$this->assertNull($client);
-	}
-
-	public function testTokensObjectSuccess()
-	{
-		$authorizer = new Authorizer('Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
-			['promptUser' => false, 'showWarnings' => false]);
-
-		$client = $authorizer->apiAuthorize(
-			Mode::Token,
-			$this->credentialsFilePath,
-			null,
-			$this->tokensFilePath,
-			'http://localhost:8000/test.php');
-
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	public function testTokensSuccess()
-	{
-		$client = Authorizer::authorize(
-			Mode::Token,
-			$this->credentialsFilePath,
-			null,
-			$this->tokensFilePath,
-			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive']);
-	
-		$this->assertNotNull($client);
-
-		$this->assertGoogleAbout($client);
-	}
-
-	private function assertGoogleAbout($client)
-	{
-		$service = new \Google_Service_Drive($client);
-		$about = $service->about;
-
-		$options =
-		[
-			'fields' => 'storageQuota',
-			'prettyPrint' => true
-		];
-
-		$response = $about->get($options);
-		$this->assertNotNull($response);
-
-		$this->assertInstanceOf('Google\Service\Drive\About', $response);
 	}
 }

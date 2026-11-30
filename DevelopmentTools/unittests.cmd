@@ -1,4 +1,9 @@
-CD %~dp0
-CD ..
+@ECHO OFF
+SETLOCAL
+PUSHD "%~dp0.." || EXIT /B 1
 
-SourceCode\vendor\bin\phpunit --testdox -c tests\phpunit.xml tests\UnitTests.php %1 %2 %3 %4 %5
+php SourceCode\vendor\bin\phpunit --testdox -c tests\phpunit.xml %*
+SET "testExitCode=%ERRORLEVEL%"
+
+POPD
+EXIT /B %testExitCode%
