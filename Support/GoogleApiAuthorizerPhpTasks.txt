@@ -7,3 +7,6 @@ Make consistent: tokensFilePath, tokenFilePath, tokensFile
 Add git hub auto-update hook	This package is not auto-updated. Please set up the GitHub Hook for Packagist so that it gets updated whenever you push!
 Change?	GoogleApiAuthorizationNet
 test  GOOGLE_APPLICATION_CREDENTIALS  as credentials file
+Review Google OAuth test audience	For a single test account, evaluate a new Personal-mode project and regenerate the live OAuth fixture. See the untrusted app note in DevelopmentNotes.txt.
+Review Google OAuth app branding	For a shared app, configure the homepage, Privacy Policy, and Terms of Service under Google Auth Platform > Branding.
+Review Google OAuth scope verification	If the shared app needs sensitive or restricted scopes, submit the needed scopes for Google verification.

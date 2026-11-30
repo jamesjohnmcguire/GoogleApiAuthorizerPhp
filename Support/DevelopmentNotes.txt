@@ -205,3 +205,32 @@ Google API Authorizer
 	https://console.cloud.google.com/apis/credentials?project=avian-sunlight-270307
 	c# GoogleCredential.FromFile
 		https://www.csharpcodi.com/csharp-examples/Google.Apis.Auth.OAuth2.GoogleCredential.FromFile(string)/
+
+Google Desktop OAuth untrusted app warning
+
+The first two screenshots show the same "Google hasn't verified this app"
+warning before and after expanding Advanced. The third shows the final consent
+screen for GoogleDriveApiTester. It repeats the verification warning and shows
+a notice about the missing privacy policy and terms links. Review
+those links under Google Auth Platform > Branding > App Domain. The "already
+has some access" panel reports an existing grant.
+
+The library exchanged the code, saved and reloaded the token, and read Drive
+storage quota successfully. All 22 live tests also passed on a rerun with a
+fresh temporary token.
+
+The check requested drive.metadata.readonly, which Google classifies as
+restricted. Google controls the warning through the OAuth project's audience
+and verification settings. For testing by a single Google account, consider a
+new Personal-mode project owned by that account. Personal mode does not show
+the unverified app screen or have the seven-day Testing token expiry. Existing
+External and Internal projects cannot switch to Personal mode.
+
+For a shared app, review the scopes and request verification for any sensitive
+or restricted scopes the app needs. External projects in Testing normally
+expire Drive grants and their refresh tokens after seven days. The older live
+test fixture was rejected with invalid_grant, even though fresh consent worked.
+
+https://support.google.com/cloud/answer/15549945
+https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+https://support.google.com/cloud/answer/15549049
