@@ -435,10 +435,10 @@ class Authorizer
 					STDIN);
 			}
 
-			$tokens = DesktopOAuth::requestTokens($client);
-			$hasValidToken = self::isValidAccessToken($tokens);
+			$response = DesktopOAuth::requestTokens($client);
+			$tokens = self::getValidAccessToken($response);
 
-			if ($hasValidToken === true)
+			if ($tokens !== null)
 			{
 				return self::setAccessToken(
 					$client,
@@ -1039,10 +1039,10 @@ class Authorizer
 
 		if ($isStringCode === true && $code !== '')
 		{
-			$token = $client->fetchAccessTokenWithAuthCode($code);
-			$isValidToken = self::isValidAccessToken($token);
+			$response = $client->fetchAccessTokenWithAuthCode($code);
+			$token = self::getValidAccessToken($response);
 
-			if ($isValidToken === true)
+			if ($token !== null)
 			{
 				$client->setAccessToken($token);
 				$authorizedClient = $client;
@@ -1064,7 +1064,6 @@ class Authorizer
 		string $tokensFilePath,
 		bool $showWarnings): ?array
 	{
-		$accessToken = null;
 		$tokenData = null;
 		$isFile = is_file($tokensFilePath);
 		$isReadable = is_readable($tokensFilePath);
@@ -1079,12 +1078,7 @@ class Authorizer
 			}
 		}
 
-		$isValidToken = self::isValidAccessToken($tokenData);
-
-		if ($isValidToken === true)
-		{
-			$accessToken = $tokenData;
-		}
+		$accessToken = self::getValidAccessToken($tokenData);
 
 		if ($accessToken === null && $showWarnings === true)
 		{
@@ -1102,15 +1096,15 @@ class Authorizer
 	}
 
 	/**
-	 * Check whether the response contains a usable access token.
+	 * Return a token response if it contains a usable access token.
 	 *
 	 * @param mixed $tokenData The decoded token response.
 	 *
-	 * @return boolean
+	 * @return ?array
 	 */
-	private static function isValidAccessToken(mixed $tokenData): bool
+	private static function getValidAccessToken(mixed $tokenData): ?array
 	{
-		$isValid = false;
+		$accessToken = null;
 		$isArray = is_array($tokenData);
 
 		if ($isArray === true)
@@ -1121,11 +1115,11 @@ class Authorizer
 
 			if ($isStringToken === true && $tokenValue !== '' && $hasError === false)
 			{
-				$isValid = true;
+				$accessToken = $tokenData;
 			}
 		}
 
-		return $isValid;
+		return $accessToken;
 	}
 
 	/**
@@ -1248,11 +1242,11 @@ class Authorizer
 
 				if ($authorizationCode !== null)
 				{
-					$accessToken =
+					$response =
 						$client->fetchAccessTokenWithAuthCode($authorizationCode);
-					$hasValidToken = self::isValidAccessToken($accessToken);
+					$accessToken = self::getValidAccessToken($response);
 
-					if ($hasValidToken === true)
+					if ($accessToken !== null)
 					{
 						$authorizedClient = self::setAccessToken(
 							$client,
@@ -1340,63 +1334,36 @@ class Authorizer
 	}
 
 	/**
-	 * Set access token method.
+	 * Apply validated OAuth tokens and save them when a destination was supplied.
 	 *
-	 * Sets the access token in the client and stores the tokens in a file.
+	 * @param \Google\Client $client         The client object.
+	 * @param array          $tokens         The validated token response.
+	 * @param string|null    $tokensFilePath The destination token file.
+	 * @param boolean        $showWarnings   Whether to report write failures.
 	 *
-	 * @param object  $client         The client object.
-	 * @param array   $tokens         The token response from Google.
-	 * @param string  $tokensFilePath The tokens json file.
-	 * @param boolean $showWarnings   Indicates whether to output warnings or
-	 *                                not.
-	 *
-	 * @return ?object
+	 * @return \Google\Client
 	 */
 	private static function setAccessToken(
-		?object $client,
-		?array $tokens,
+		\Google\Client $client,
+		array $tokens,
 		?string $tokensFilePath,
-		bool $showWarnings): ?object
+		bool $showWarnings): \Google\Client
 	{
-		$updatedClient = null;
-		$warning = null;
+		$client->setAccessToken($tokens);
+		$hasTokenPath = !empty($tokensFilePath);
 
-		if ($tokens === null)
+		if ($hasTokenPath === true)
 		{
-			$warning = 'Tokens is null';
-		}
-		elseif ($client === null)
-		{
-			$warning = 'WARNING: OAuth client is unavailable';
-		}
-		elseif (array_key_exists('error', $tokens) === true)
-		{
-			$warning = 'Error key exists in tokens';
-		}
-		else
-		{
-			$client->setAccessToken($tokens);
-			$updatedClient = $client;
+			$saved = self::saveTokenFile($tokensFilePath, $tokens);
 
-			$hasTokenPath = !empty($tokensFilePath);
-
-			if ($hasTokenPath === true)
+			if ($saved === false && $showWarnings === true)
 			{
-				$saved = self::saveTokenFile($tokensFilePath, $tokens);
-
-				if ($saved === false)
-				{
-					$warning = 'WARNING: Could not save token file - ' . $tokensFilePath;
-				}
+				echo 'WARNING: Could not save token file - ' .
+					$tokensFilePath . PHP_EOL;
 			}
 		}
 
-		if ($warning !== null && $showWarnings === true)
-		{
-			echo $warning . PHP_EOL;
-		}
-
-		return $updatedClient;
+		return $client;
 	}
 
 	// The caller reports filesystem failures through showWarnings.
