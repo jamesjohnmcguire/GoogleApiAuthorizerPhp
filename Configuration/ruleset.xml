@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<ruleset name="Google API Authorization Coding Standard">
+	<file>../SourceCode</file>
+	<rule ref="./ruleset.default.xml"/>
+</ruleset>
