@@ -36,10 +36,11 @@
 	"require-dev": {
 		"dealerdirect/phpcodesniffer-composer-installer": "*",
 		"php-parallel-lint/php-parallel-lint": "^1.2.0",
-		"phpcompatibility/php-compatibility": "*",
+		"phpcompatibility/php-compatibility": "10.0.0-alpha3",
 		"phpcsstandards/phpcsdevtools": "^1.0",
-		"phpstan/phpstan": "^1.2",
-		"phpunit/phpunit": "^10.0",
-		"squizlabs/php_codesniffer": "*"
+		"phpcsstandards/phpcsextra": "^1.2",
+		"phpstan/phpstan": "^2.3",
+		"phpunit/phpunit": "^10.5.67",
+		"squizlabs/php_codesniffer": "^4.0.4"
 	}
 }

@@ -10,12 +10,12 @@ Run these commands from the repository root with PHP and Composer available.
 
 - `composer install --prefer-dist` installs runtime and development dependencies under `SourceCode/vendor/`.
 - `composer validate --strict` validates the package metadata and checks that the lock file is current.
-- `php SourceCode/vendor/bin/phpcs -sp --standard=ruleset.xml SourceCode` checks the library against its custom coding standard.
-- `.\DevelopmentTools\build.cmd` runs validation, installation, an outdated-dependency report, style checks, and tests.
+- `php SourceCode/vendor/bin/phpcs -sp --standard=Configuration/ruleset.xml SourceCode` checks the library against its custom coding standard.
+- `.\DevelopmentTools\build.cmd` runs validation, installation, an outdated-dependency report, a security audit, style checks, and tests.
 
 ## Coding Style and Naming
 
-Follow `.editorconfig` and `ruleset.xml`. Use UTF-8, LF line endings, a final newline, and tabs displayed at four columns in PHP files. Put opening braces on their own lines and keep one operation per line. Match PascalCase type names to filenames and use descriptive camelCase names made from complete words for methods and variables.
+Follow `.editorconfig` and `Configuration/ruleset.xml`. Use UTF-8, LF line endings, a final newline, and tabs displayed at four columns in PHP files. Put opening braces on their own lines and keep one operation per line. Match PascalCase type names to filenames and use descriptive camelCase names made from complete words for methods and variables.
 
 ## Testing
 
