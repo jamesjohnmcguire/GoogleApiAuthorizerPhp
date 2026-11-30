@@ -1,10 +1,13 @@
 <?xml version="1.0"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
+	xsi:noNamespaceSchemaLocation="../SourceCode/vendor/phpunit/phpunit/phpunit.xsd"
 	bootstrap="Bootstrap.php"
 	defaultTestSuite="unit"
-	cacheResult="false"
-	colors="true">
+	recordTestRunHistory="false"
+	colors="true"
+	displayDetailsOnPhpunitDeprecations="true"
+	displayDetailsOnTestsThatTriggerDeprecations="true"
+	testdox="true">
 	<testsuites>
 		<testsuite name="unit">
 			<file>UnitTests.php</file>

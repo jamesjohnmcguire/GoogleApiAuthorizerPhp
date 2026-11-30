@@ -19,7 +19,7 @@ Follow `.editorconfig` and `Configuration/ruleset.xml`. Use UTF-8, LF line endin
 
 ## Testing
 
-Run PHPUnit 10 with `.\DevelopmentTools\unittests.cmd`. Name tests for the authorization path and expected result, such as `testDiscoverServiceAccountFileSuccess`. Cover successful authorization and missing-credential cases for affected paths. The suite sets no numeric coverage threshold.
+Run PHPUnit 13 on PHP 8.4 or later with `composer test` or `.\DevelopmentTools\unittests.cmd`. Name tests for the authorization path and expected result, such as `testDiscoverServiceAccountFileSuccess`. Cover successful authorization and missing-credential cases for affected paths. The suite sets no numeric coverage threshold.
 
 For live Google Drive checks, set `GOOGLEAPIAUTHORIZER_TEST_DIRECTORY` to a directory containing `credentials.json`, `ServiceAccount.json`, and `tokens.json`. Keep credential and token files outside the checkout.
 
