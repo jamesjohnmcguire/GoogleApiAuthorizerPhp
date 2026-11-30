@@ -1,13 +1,3 @@
-Google Api Authorize
-Tasks
-	Code styles on unit tests?
-	Add release tag	Add gh release create %2 --notes %3
-	PHP Version	Revisit support for older versions
-	Add PHP Doc
-	composer install --prefer-dist
-	build.sh with 	phpDocumentor.phar --setting="graphs.enabled=true" -d SourceCode -t Documentation
-		Make consistent: tokensFilePath, tokenFilePath, tokensFile
-		Add git hub auto-update hook	This package is not auto-updated. Please set up the GitHub Hook for Packagist so that it gets updated whenever you push!
 Google Api Authorizer
 	https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation
 
@@ -65,7 +55,6 @@ Google Api Authorizer
 	c# google drive api example
 		https://developers.google.com/drive/api/quickstart/dotnet
 Google Api Authorizaer
-	Change?	GoogleApiAuthorizationNet
 	Tests
 		PHP
 			Fail
@@ -147,77 +136,6 @@ Google Api Authorizaer
 					testTokensDirectSuccess()
 				TokensObjectDirect
 					testTokensObjectDirectSuccess()
-		NET
-			Fail
-				Discover
-					DiscoverFail()
-				DiscoverObject
-					DiscoverObjectFail()
-
-				ServiceAccountNoEnvironmentVariableOrFile
-					ServiceAccountNoFileOrEnvironementVariableFail()
-				ServiceAccountDirectNoEnvironmentVariableOrFile
-					ServiceAccountDirectNoFileOrEnvironementVariableFail()
-				ServiceAccountObjectNoEnvironmentVariableOrFile
-					ServiceAccountObjectNoFileOrEnvironementVariableFail
-				ServiceAccountObjectDirectNoEnvironmentVariableOrFile
-					ServiceAccountObjectDirectNoFileOrEnvironementVariableFail
-
-				TokensNoCredentials
-					TokensNoCredentialsFail
-				TokensNoTokens
-					TokensNoTokensFail
-				TokensObjectNoCredentials
-					TokensObjectNoCredentialsFail
-				TokensObjectNoTokens
-					TokensObjectNoTokensFail
-				TokensDirectNoCredentials
-					TokensDirectNoCredentialsFail
-				TokensDirectNoTokens
-					TokensDirectNoTokensFail
-				TokensObjectDirectNoCredentials
-					TokensObjectDirectNoCredentialsFail
-				TokensObjectDirectNoTokens
-					TokensObjectDirectNoTokensFail
-
-			Success
-				Discover
-				DiscoverAllFiles
-				DiscoverCredentialsFiles
-				DiscoverServiceAcountEnvironmentVariable
-				DiscoverServiceAcountFile
-				DiscoverTokens
-				DiscoverObject
-				DiscoverObjectAllFiles
-				DiscoverObjectCredentialsFiles
-				DiscoverObjectServiceAcountEnvironmentVariable
-				DiscoverObjectServiceAcountFile
-				DiscoverObjectTokens
-
-				ServiceAccountEnvironmentVariable
-					TestServiceAccountEnvironmentVariableSuccess()
-				ServiceAccountFile
-					TestServiceAccountFileSuccess()
-				ServiceAccountDirectEnvironmentVariable
-					TestServiceAccountDirectEnvironmentVariableSuccess()
-				ServiceAccountDirectFile
-					TestServiceAccountDirectFileSuccess()
-				ServiceAccountObjectEnvironmentVariable
-				ServiceAccountObjectFile
-				ServiceAccountObjectDirectEnvironmentVariable
-				ServiceAccountObjectDirectFile
-
-				Tokens
-				TokensObject
-				TokensDirect
-				TokensObjectDirect
-
-			EnvironmentVariable
-			File
-			NoEnvironmentVariable
-			Object
-			Direct
-	test  GOOGLE_APPLICATION_CREDENTIALS  as credentials file
 GoogleApiAuthorizerNet
 	https://github.com/jamesjohnmcguire/GoogleApiAuthorizerNet	Fix Readme
 
