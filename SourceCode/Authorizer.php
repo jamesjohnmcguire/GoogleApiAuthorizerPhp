@@ -772,15 +772,15 @@ class Authorizer
 	 *
 	 * Checks if the given string is in valid json format.
 	 *
-	 * @param string $string The string to check.
+	 * @param string $json The string to check.
 	 *
 	 * @return boolean
 	 */
-	private static function isValidJson(?string $string): bool
+	private static function isValidJson(?string $json): bool
 	{
 		$isValidJson = false;
 
-		json_decode($string);
+		json_decode($json);
 		$check = json_last_error();
 
 		if ($check === JSON_ERROR_NONE)
@@ -807,7 +807,7 @@ class Authorizer
 		echo $authorizationUrl . PHP_EOL;
 		echo 'Enter verification code: ';
 		$authorizationCode = fgets(STDIN);
-		$authorizationCode = trim($authorizationCode);
+		$authorizationCode = trim($authorizationCode, " \n\r\t\v\x00");
 
 		return $authorizationCode;
 	}
