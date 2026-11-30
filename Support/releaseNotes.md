@@ -5,3 +5,4 @@
 - Updated the Google API PHP Client and its dependencies.
 - Bind explicit service-account credentials to each client and reject malformed files.
 - Use `token.json` only when no token path is supplied.
+- Load existing token files without rewriting them.

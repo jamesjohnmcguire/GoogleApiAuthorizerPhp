@@ -347,11 +347,10 @@ class Authorizer
 				true,
 				$showWarnings);
 
-			$client = self::setAccessToken(
-				$client,
-				$accessToken,
-				$tokensFilePath,
-				$showWarnings);
+			if ($client !== null)
+			{
+				$client->setAccessToken($accessToken);
+			}
 		}
 
 		return $client;

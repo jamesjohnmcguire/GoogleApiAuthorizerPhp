@@ -53,6 +53,12 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	{
 		$this->writeLocalTokenFixture();
 
+		$jsonFlags = JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR;
+		$expectedContents = json_encode($this->tokens, $jsonFlags) . PHP_EOL;
+		$bytesWritten = file_put_contents($this->tokensFilePath, $expectedContents);
+
+		$this->assertNotFalse($bytesWritten);
+
 		$client = Authorizer::authorizeToken(
 			$this->credentialsFilePath,
 			$this->tokensFilePath,
@@ -61,7 +67,12 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			false);
 
 		$this->assertInstanceOf(Client::class, $client);
-		$this->assertSame($this->tokens, $client->getAccessToken());
+
+		$actualToken = $client->getAccessToken();
+		$actualContents = file_get_contents($this->tokensFilePath);
+
+		$this->assertSame($this->tokens, $actualToken);
+		$this->assertSame($expectedContents, $actualContents);
 	}
 
 	#[Group('token-loading')]
