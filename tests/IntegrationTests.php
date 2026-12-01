@@ -6,9 +6,12 @@ namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
+use Google\Service\Drive;
 
 final class IntegrationTests extends AbstractAuthorizationTestCase
 {
+	private const DRIVE_SCOPES = [Drive::DRIVE_FILE];
+
 	private string $credentialsFilePath;
 
 	private string $serviceAccountFilePath;
@@ -67,7 +70,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			$this->serviceAccountFilePath,
 			$this->tokensFilePath,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			'http://localhost:8000/test.php',
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -84,7 +87,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			$this->serviceAccountFilePath,
 			$this->tokensFilePath,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			'http://localhost:8000/test.php',
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -101,7 +104,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			null,
 			$this->tokensFilePath,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			'http://localhost:8000/test.php',
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -114,7 +117,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 	{
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -138,7 +141,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -157,7 +160,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 	{
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -176,7 +179,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 	{
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -195,7 +198,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 	{
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -218,7 +221,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			$this->serviceAccountFilePath,
 			null,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			'http://localhost:8000/test.php',
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -240,7 +243,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			null,
 			null,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			'http://localhost:8000/test.php',
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -257,7 +260,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			$this->serviceAccountFilePath,
 			null,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			'http://localhost:8000/test.php',
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -274,7 +277,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			null,
 			$this->tokensFilePath,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			'http://localhost:8000/test.php',
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -293,7 +296,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 		$client = Authorizer::authorizeServiceAccount(
 			null,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			false);
 
 		$this->assertNotNull($client);
@@ -306,7 +309,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 		$client = Authorizer::authorizeServiceAccount(
 			$this->serviceAccountFilePath,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			false);
 
 		$this->assertNotNull($client);
@@ -327,7 +330,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			null,
 			null,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			null,
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -344,7 +347,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			$this->serviceAccountFilePath,
 			null,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			null,
 			['promptUser' => false, 'showWarnings' => false]);
 
@@ -362,7 +365,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -381,7 +384,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 	{
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -402,7 +405,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			$this->credentialsFilePath,
 			$this->tokensFilePath,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			false);
 
 		$this->assertNotNull($client);
@@ -414,7 +417,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 	{
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorizeToken(
@@ -430,7 +433,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 	{
 		$authorizer = new Authorizer(
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive'],
+			self::DRIVE_SCOPES,
 			['promptUser' => false, 'showWarnings' => false]);
 
 		$client = $authorizer->apiAuthorize(
@@ -453,7 +456,7 @@ final class IntegrationTests extends AbstractAuthorizationTestCase
 			null,
 			$this->tokensFilePath,
 			'Google Drive API File Uploader',
-			['https://www.googleapis.com/auth/drive']);
+			self::DRIVE_SCOPES);
 
 		$this->assertNotNull($client);
 
