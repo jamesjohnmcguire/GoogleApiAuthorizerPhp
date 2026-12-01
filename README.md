@@ -94,6 +94,23 @@ code using PKCE. Supply a token file path to save the result for later use with
 OAuth configurations with a custom callback still accept a manually supplied
 code in the CLI. Google Desktop credentials use the browser callback directly.
 
+### Google consent warnings
+
+Google displays browser consent using the OAuth client and scopes supplied by
+your application. Review the audience and requested scopes in that client's
+Google Cloud project. [Google OAuth audience settings](https://support.google.com/cloud/answer/15549945?hl=en)
+
+- For an **External** project in **Testing**, add each account you use under
+  **Test users**. Google can show a warning during consent. Drive test grants,
+  including their refresh tokens, expire after seven days.
+- For single-account testing, a **Personal-mode** project is optional. Only the
+  Google account that created it can authorize. Google skips the unverified-app
+  warning and the seven-day Testing expiry, and still asks for consent.
+  [Personal-mode setup](https://console.cloud.google.com/auth/overview/personal)
+- For an **External** production app, use **Verification Center** if Google
+  requires approval for the sensitive or restricted scopes the app requests.
+  [Google OAuth verification](https://support.google.com/cloud/answer/13463073)
+
 ## Additional Examples
 You can call the authorization modes directly, such as:
 ```php
@@ -146,7 +163,7 @@ If you have a suggestion that would make this better, please fork the repo and c
 
 ### Tests
 
-Run the offline suite with `.\DevelopmentTools\unittests.cmd`. To run the live Google Drive suite, set `GOOGLEAPIAUTHORIZER_TEST_DIRECTORY` to a directory containing `credentials.json`, `ServiceAccount.json`, and `tokens.json` for a test account, then run `.\DevelopmentTools\unittests.cmd --testsuite integration`. The suite uses a temporary copy of the token file.
+Run the offline suite with `.\DevelopmentTools\unittests.cmd`. To run the live Google Drive suite, set `GOOGLEAPIAUTHORIZER_TEST_DIRECTORY` to a directory containing `credentials.json`, `ServiceAccount.json`, and `tokens.json` for a test account, then run `.\DevelopmentTools\unittests.cmd --testsuite integration`. The suite requests the narrower `drive.file` scope for its Drive authentication check and uses a temporary copy of the token file.
 
 ### Coding style
 Please match the current coding style.  Most notably:  
