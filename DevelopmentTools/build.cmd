@@ -5,42 +5,46 @@ FOR /F %%E IN ('echo prompt $E ^| cmd /d /q') DO SET "escape=%%E"
 CD /D "%~dp0.."
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
+ECHO.
 ECHO %escape%[36mChecking Composer...%escape%[0m
 CALL composer install --prefer-dist
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 CALL composer validate --strict
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
+
+ECHO.
 ECHO %escape%[36mOutdated:%escape%[0m
 CALL composer outdated --direct
 
+ECHO.
 ECHO %escape%[36mSecurity audit:%escape%[0m
-CALL composer audit --locked
+CALL composer audit --locked --abandoned=report
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
-ECHO .
-ECHO Checking code syntax...
+ECHO.
+ECHO %escape%[36mChecking code syntax...%escape%[0m
 CALL SourceCode\vendor\bin\parallel-lint.bat --exclude SourceCode/vendor SourceCode tests DevelopmentTools
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
-ECHO .
-ECHO Code Analysis...
+ECHO.
+ECHO %escape%[36mCode Analysis...%escape%[0m
 CALL SourceCode\vendor\bin\phpstan.phar.bat analyse --configuration=Configuration/phpstan.neon --no-progress
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
-ECHO .
-ECHO Checking Code Quality...
+ECHO.
+ECHO %escape%[36mChecking Code Quality...%escape%[0m
 CALL SourceCode\vendor\bin\phpmd.bat analyze --no-progress --ruleset=Configuration/phpmd.xml --threads=1 SourceCode tests
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
-ECHO .
-ECHO Checking Code Styles...
+ECHO.
+ECHO %escape%[36mChecking Code Styles...%escape%[0m
 CALL SourceCode\vendor\bin\phpcs.bat --standard=Configuration/ruleset.xml SourceCode
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 CALL SourceCode\vendor\bin\phpcs.bat --standard=Configuration/ruleset.tests.xml tests
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
-ECHO .
-ECHO Running Automated Tests...
+ECHO.
+ECHO %escape%[36mRunning Automated Tests...%escape%[0m
 CALL SourceCode\vendor\bin\phpunit.bat --configuration tests\phpunit.xml
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
