@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 1);
 
-include_once $root . '/SourceCode/vendor/autoload.php';
+include_once $root . '/vendor/autoload.php';
 require_once $root . '/SourceCode/GoogleAuthorization.php';
 
 use GoogleApiAuthorization\GoogleAuthorization;

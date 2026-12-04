@@ -3,4 +3,4 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-php SourceCode/vendor/bin/phpunit --configuration tests/phpunit.xml "$@"
+php vendor/bin/phpunit --configuration tests/phpunit.xml "$@"

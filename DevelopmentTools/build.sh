@@ -13,24 +13,24 @@ composer audit --locked
 
 echo
 echo Checking code syntax...
-SourceCode/vendor/bin/parallel-lint --exclude SourceCode/vendor SourceCode tests DevelopmentTools
+vendor/bin/parallel-lint SourceCode tests DevelopmentTools
 
 echo
 echo Code Analysis...
-SourceCode/vendor/bin/phpstan.phar analyse --configuration=Configuration/phpstan.neon --no-progress
+vendor/bin/phpstan.phar analyse --configuration=Configuration/phpstan.neon --no-progress
 
 echo
 echo Checking Code Quality...
-SourceCode/vendor/bin/phpmd analyze --no-progress --ruleset=Configuration/phpmd.xml --threads=1 SourceCode tests
+vendor/bin/phpmd analyze --no-progress --ruleset=Configuration/phpmd.xml --threads=1 SourceCode tests
 
 echo
 echo Checking Code Styles...
-SourceCode/vendor/bin/phpcs --standard=Configuration/ruleset.xml SourceCode
-SourceCode/vendor/bin/phpcs --standard=Configuration/ruleset.tests.xml tests
+vendor/bin/phpcs --standard=Configuration/ruleset.xml SourceCode
+vendor/bin/phpcs --standard=Configuration/ruleset.tests.xml tests
 
 echo
 echo Running Automated Tests...
-SourceCode/vendor/bin/phpunit --configuration tests/phpunit.xml
+vendor/bin/phpunit --configuration tests/phpunit.xml
 
 if [[ ${1:-} == "publish" ]]; then
 	[[ $(git branch --show-current) == "main" ]] || exit 1

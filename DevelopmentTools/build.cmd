@@ -23,29 +23,29 @@ IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
 ECHO.
 ECHO %escape%[36mChecking code syntax...%escape%[0m
-CALL SourceCode\vendor\bin\parallel-lint.bat --exclude SourceCode/vendor SourceCode tests DevelopmentTools
+CALL vendor\bin\parallel-lint.bat SourceCode tests DevelopmentTools
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
 ECHO.
 ECHO %escape%[36mCode Analysis...%escape%[0m
-CALL SourceCode\vendor\bin\phpstan.phar.bat analyse --configuration=Configuration/phpstan.neon --no-progress
+CALL vendor\bin\phpstan.phar.bat analyse --configuration=Configuration/phpstan.neon --no-progress
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
 ECHO.
 ECHO %escape%[36mChecking Code Quality...%escape%[0m
-CALL SourceCode\vendor\bin\phpmd.bat analyze --no-progress --ruleset=Configuration/phpmd.xml --threads=1 SourceCode tests
+CALL vendor\bin\phpmd.bat analyze --no-progress --ruleset=Configuration/phpmd.xml --threads=1 SourceCode tests
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
 ECHO.
 ECHO %escape%[36mChecking Code Styles...%escape%[0m
-CALL SourceCode\vendor\bin\phpcs.bat --standard=Configuration/ruleset.xml SourceCode
+CALL vendor\bin\phpcs.bat --standard=Configuration/ruleset.xml SourceCode
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
-CALL SourceCode\vendor\bin\phpcs.bat --standard=Configuration/ruleset.tests.xml tests
+CALL vendor\bin\phpcs.bat --standard=Configuration/ruleset.tests.xml tests
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
 ECHO.
 ECHO %escape%[36mRunning Automated Tests...%escape%[0m
-CALL SourceCode\vendor\bin\phpunit.bat --configuration tests\phpunit.xml
+CALL vendor\bin\phpunit.bat --configuration tests\phpunit.xml
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
 IF NOT "%~1"=="publish" EXIT /B 0

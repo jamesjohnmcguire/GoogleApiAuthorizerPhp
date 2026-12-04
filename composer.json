@@ -17,7 +17,6 @@
 	},
 	"config": {
 		"process-timeout": 0,
-		"vendor-dir": "SourceCode/vendor",
 		"allow-plugins": {
 			"dealerdirect/phpcodesniffer-composer-installer": true
 		}
@@ -46,6 +45,6 @@
 		"phpmd/phpmd": "^3.0"
 	},
 	"scripts": {
-		"test": "@php SourceCode/vendor/bin/phpunit --configuration tests/phpunit.xml"
+		"test": "@php vendor/bin/phpunit --configuration tests/phpunit.xml"
 	}
 }

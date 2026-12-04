@@ -5,5 +5,4 @@ parameters:
 		- ../tests
 	excludePaths:
 		analyseAndScan:
-			- ../SourceCode/vendor
 			- ../tests/test.php

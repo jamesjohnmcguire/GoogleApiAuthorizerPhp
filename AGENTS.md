@@ -8,9 +8,9 @@ This Composer library authorizes Google API clients. The PSR-4 namespace `Digita
 
 Run these commands from the repository root with Composer and PHP 8.4.1 or later for the locked development tools.
 
-- `composer install --prefer-dist` installs runtime and development dependencies under `SourceCode/vendor/`.
+- `composer install --prefer-dist` installs runtime and development dependencies under `vendor/`.
 - `composer validate --strict` validates the package metadata and checks that the lock file is current.
-- `php SourceCode/vendor/bin/phpcs --standard=Configuration/ruleset.xml SourceCode` checks the library against its custom coding standard.
+- `php vendor/bin/phpcs --standard=Configuration/ruleset.xml SourceCode` checks the library against its custom coding standard.
 - `.\DevelopmentTools\build.cmd` runs validation, installation, an outdated-dependency report, a security audit, PHPStan, PHPMD, PHPCS, and PHPUnit.
 - `bash DevelopmentTools/build.sh` runs the same checks in Bash.
 
