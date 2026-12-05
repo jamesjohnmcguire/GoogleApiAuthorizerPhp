@@ -18,7 +18,8 @@
 	"config": {
 		"process-timeout": 0,
 		"allow-plugins": {
-			"dealerdirect/phpcodesniffer-composer-installer": true
+			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"phpdocumentor/shim": true
 		}
 	},
 	"keywords": [
@@ -42,7 +43,8 @@
 		"phpstan/phpstan": "^2.3",
 		"phpunit/phpunit": "^13.3",
 		"squizlabs/php_codesniffer": "^4.0.4",
-		"phpmd/phpmd": "^3.0"
+		"phpmd/phpmd": "^3.0",
+		"phpdocumentor/shim": "^3.10"
 	},
 	"scripts": {
 		"test": "@php vendor/bin/phpunit --configuration tests/phpunit.xml"
