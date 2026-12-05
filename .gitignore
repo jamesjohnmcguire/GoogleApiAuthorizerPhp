@@ -1,5 +1,9 @@
-vendor/
+/.phpdoc/
+/.vscode/
+/vendor/
 
-credentials.json
-ServiceAccount.json
-tokens.json
+/Documentation/
+/Tests/.phpunitCache/
+/Tests/coverage/
+
+*.code-workspace
