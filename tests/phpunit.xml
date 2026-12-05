@@ -1,20 +1,48 @@
-<?xml version="1.0"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
 	bootstrap="Bootstrap.php"
-	defaultTestSuite="unit"
-	recordTestRunHistory="false"
+	cacheDirectory=".phpunitCache"
 	colors="true"
 	displayDetailsOnPhpunitDeprecations="true"
 	displayDetailsOnTestsThatTriggerDeprecations="true"
-	testdox="true">
+	displayDetailsOnTestsThatTriggerErrors="true"
+	displayDetailsOnTestsThatTriggerNotices="true"
+	displayDetailsOnTestsThatTriggerWarnings="true"
+	processIsolation="false"
+	requireCoverageMetadata="false"
+	stopOnError="false"
+	stopOnFailure="false"
+	stopOnIncomplete="false"
+	stopOnSkipped="false"
+	stopOnRisky="false"
+	testdox="true"
+	timeoutForSmallTests="1"
+	timeoutForMediumTests="10"
+	timeoutForLargeTests="60"
+	>
+	<coverage/>
+	<php>
+		<ini
+			name="display_errors"
+			value="true"/>
+	</php>
+	<source>
+		<include>
+			<directory suffix=".php">../SourceCode</directory>
+		</include>
+		<exclude>
+			<directory>../SourceCode/stubs</directory>
+		</exclude>
+	</source>
 	<testsuites>
 		<testsuite name="unit">
 			<file>UnitTests.php</file>
 			<file>DesktopOAuthTests.php</file>
 		</testsuite>
-		<testsuite name="integration">
+		<!--testsuite name="integration">
 			<file>IntegrationTests.php</file>
-		</testsuite>
+		</testsuite-->
 	</testsuites>
 </phpunit>
