@@ -168,7 +168,7 @@ function TestRequestUser()
 	}
 }
 
-function TestServiceAccount($serviceAccountFilePath)
+function TestServiceAccount()
 {
 	$client = GoogleAuthorization::authorize(
 		Mode::ServiceAccount,
@@ -197,7 +197,7 @@ function TestServiceAccount($serviceAccountFilePath)
 	}
 }
 
-function TestTokens($credentialsFilePath, $tokensFilePath)
+function TestTokens($credentialsFilePath)
 {
 	echo 'Testing Tokens...' . PHP_EOL;
 
