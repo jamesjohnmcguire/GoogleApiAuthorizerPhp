@@ -215,7 +215,7 @@ class Authorizer
 			{
 				try
 				{
-					$client = self::setClient(
+					$client = GoogleClientFactory::create(
 						$credentialsPath,
 						$name ?? '',
 						$scopes ?? [],
@@ -288,8 +288,12 @@ class Authorizer
 		// Create a client only after selecting a credential source.
 		if ($credentials !== null || $useEnvironment === true)
 		{
-			$client =
-				self::setClient(null, $name, $scopes, false, $showWarnings);
+			$client = GoogleClientFactory::create(
+				null,
+				$name,
+				$scopes,
+				false,
+				$showWarnings);
 
 			if ($client !== null && $credentials !== null)
 			{
@@ -349,7 +353,7 @@ class Authorizer
 
 		if ($accessToken !== null)
 		{
-			$client = self::setClient(
+			$client = GoogleClientFactory::create(
 				$credentialsFilePath,
 				$name,
 				$scopes,
@@ -404,7 +408,7 @@ class Authorizer
 		try
 		{
 			$credentials = self::readCliCredentials($credentialsFilePath);
-			$client = self::setClient(
+			$client = GoogleClientFactory::create(
 				$credentials,
 				$name ?? '',
 				$scopes ?? [],
@@ -782,55 +786,5 @@ class Authorizer
 		}
 
 		return $credentials;
-	}
-
-	/**
-	 * Set client method.
-	 *
-	 * Creates a new client object and sets default properties.
-	 *
-	 * @param string|array|null $credentials         The credentials file or config.
-	 * @param string            $name                The application name.
-	 * @param array             $scopes              The scopes to request.
-	 * @param boolean           $credentialsRequired Whether credentials are required.
-	 * @param boolean           $showWarnings        Whether to report failures.
-	 *
-	 * @return ?\Google\Client
-	 */
-	private static function setClient(
-		string|array|null $credentials,
-		string $name,
-		array $scopes,
-		bool $credentialsRequired,
-		bool $showWarnings): ?\Google\Client
-	{
-		$client = null;
-		$exists = is_array($credentials);
-
-		if (is_string($credentials) === true)
-		{
-			$exists = file_exists($credentials);
-		}
-
-		if ($credentialsRequired === false || $exists === true)
-		{
-			$client = new \Google_Client();
-
-			$client->setAccessType('offline');
-			$client->setApplicationName($name);
-			$client->setPrompt('select_account consent');
-			$client->setScopes($scopes);
-	
-			if ($exists === true)
-			{
-				$client->setAuthConfig($credentials);
-			}
-		}
-		elseif ($showWarnings === true)
-		{
-			echo 'credentials not found' . PHP_EOL;
-		}
-
-		return $client;
 	}
 }
