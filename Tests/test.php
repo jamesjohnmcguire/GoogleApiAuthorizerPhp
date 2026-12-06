@@ -84,8 +84,9 @@ function testRawRequestUser() : void
 			echo 'ACCESS TOKEN: ' . PHP_EOL;
 			print_r($accessToken);
 			echo PHP_EOL;
-		
-			if (array_key_exists('error', $accessToken))
+
+			$exists = array_key_exists('error', $accessToken);
+			if (true === $exists)
 			{
 				echo 'ERROR:' . PHP_EOL;
 			}
@@ -174,7 +175,9 @@ function readArgument(mixed $arguments, mixed $key): ?string
 {
 	$item = null;
 
-	if ($arguments !== null && array_key_exists($key, $arguments))
+	$exists = array_key_exists($key, $arguments);
+
+	if ($arguments !== null && true === $exists)
 	{
 		$item = $arguments[$key];
 	}
