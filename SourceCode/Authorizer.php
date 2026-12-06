@@ -280,26 +280,18 @@ class Authorizer
 		$credentials = null;
 		$useEnvironment = false;
 
-		$isFile = false;
+		$path = $serviceAccountFilePath ?? '';
+		$isFile = is_file($path);
 
-		if ($serviceAccountFilePath !== null)
-		{
-			$isFile = is_file($serviceAccountFilePath);
-		}
-
-		if ($serviceAccountFilePath !== null && $isFile === true)
+		if ($isFile === true)
 		{
 			$credentials =
-				self::readServiceAccountConfig($serviceAccountFilePath);
+				ServiceAccountConfiguration::readCredentialsFile($path);
 		}
 		else
 		{
-			$environmentPath = getenv('GOOGLE_APPLICATION_CREDENTIALS');
-
-			if ($environmentPath !== false)
-			{
-				$useEnvironment = is_file($environmentPath);
-			}
+			$useEnvironment =
+				ServiceAccountConfiguration::hasEnvironmentCredentialsFile();
 		}
 
 		if ($credentials !== null || $useEnvironment === true)
@@ -310,12 +302,10 @@ class Authorizer
 			if ($client !== null && $credentials !== null)
 			{
 				$client->setAuthConfig($credentials);
-				$quotaProject = getenv('GOOGLE_CLOUD_QUOTA_PROJECT');
 
-				if ($quotaProject === false || $quotaProject === '')
-				{
-					$quotaProject = $credentials['quota_project_id'] ?? null;
-				}
+				$quotaProject =
+					ServiceAccountConfiguration::resolveQuotaProject(
+						$credentials);
 
 				$client->setConfig('quota_project', $quotaProject);
 			}
@@ -707,59 +697,6 @@ class Authorizer
 		}
 
 		return $client;
-	}
-
-	/**
-	 * Read credentials for a client configured with a service-account file.
-	 *
-	 * @param string $path The path to the service-account JSON file.
-	 *
-	 * @return ?array
-	 */
-	private static function readServiceAccountConfig(string $path): ?array
-	{
-		$config = null;
-		$credentials = null;
-		$isReadable = is_readable($path);
-
-		if ($isReadable === true)
-		{
-			$json = file_get_contents($path);
-
-			if ($json !== false)
-			{
-				$credentials = json_decode($json, true);
-			}
-		}
-
-		$isArray = is_array($credentials);
-
-		if ($isArray === true)
-		{
-			$email = $credentials['client_email'] ?? null;
-			$key = $credentials['private_key'] ?? null;
-			$credentialsType = null;
-			$hasCredentialsType = array_key_exists('type', $credentials);
-
-			if ($hasCredentialsType === true)
-			{
-				$credentialsType = $credentials['type'];
-			}
-
-			$isStringEmail = is_string($email);
-			$isStringKey = is_string($key);
-
-			if ($credentialsType === 'service_account' &&
-				$isStringEmail === true &&
-				$email !== '' &&
-				$isStringKey === true &&
-				$key !== '')
-			{
-				$config = $credentials + ['client_id' => ''];
-			}
-		}
-
-		return $config;
 	}
 
 	/**
