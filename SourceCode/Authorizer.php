@@ -1256,7 +1256,7 @@ class Authorizer
 			}
 			catch (\Exception)
 			{
-				$authorizedClient = null;
+				// Leave the client unset for the warning below.
 			}
 		}
 		else
