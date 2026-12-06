@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Google API Authorization Test Code Quality"
+	xmlns="https://phpmd.org/xml/ruleset/1.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="https://phpmd.org/xml/ruleset/1.0.0
+		https://phpmd.org/xml/ruleset_xml_schema_1.0.0.xsd">
+	<description>Production ruleset, minus TooManyPublicMethods.</description>
+	<rule ref="Configuration/phpmd.xml">
+		<exclude name="DevelopmentCodeFragment" />
+		<exclude name="TooManyPublicMethods" />
+	</rule>
+	<rule ref="rulesets/design.xml/DevelopmentCodeFragment">
+		<properties>
+			<property name="unwanted-functions" value="var_dump,debug_zval_dump,debug_print_backtrace" />
+		</properties>
+	</rule>
+</ruleset>
