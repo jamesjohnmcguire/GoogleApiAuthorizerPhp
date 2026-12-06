@@ -78,7 +78,8 @@ final class WebOAuthState
 					else
 					{
 						$state = self::consumeWebOauthState(
-							$callbackUrl, $receivedState);
+							$callbackUrl,
+							$receivedState);
 					}
 				}
 				finally
@@ -114,9 +115,13 @@ final class WebOAuthState
 		$state = bin2hex($randomBytes);
 		$pendingStates = self::getPendingWebOauthStates();
 		$pendingStates[$state] = $callbackUrl;
+		$offset = -self::MAX_WEB_OAUTH_STATES;
 
 		$_SESSION[self::WEB_OAUTH_STATE_KEY] = array_slice(
-			$pendingStates, -self::MAX_WEB_OAUTH_STATES, null, true);
+			$pendingStates,
+			$offset,
+			null,
+			true);
 
 		return $state;
 	}
