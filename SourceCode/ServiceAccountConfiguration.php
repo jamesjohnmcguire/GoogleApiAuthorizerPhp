@@ -68,6 +68,7 @@ final class ServiceAccountConfiguration
 			}
 		}
 
+		// Only pass decoded credentials with a service-account identity & key.
 		$isArray = is_array($credentials);
 
 		if ($isArray === true)
@@ -91,6 +92,7 @@ final class ServiceAccountConfiguration
 				$isStringKey === true &&
 				$key !== '')
 			{
+				// Google's setAuthConfig() reads client_id even if omitted.
 				$config = $credentials + ['client_id' => ''];
 			}
 		}
@@ -100,6 +102,8 @@ final class ServiceAccountConfiguration
 
 	/**
 	 * Resolve the quota project for an explicit service-account file.
+	 *
+	 * The environment override takes precedence over the JSON value.
 	 *
 	 * @param array $credentials The service-account credentials.
 	 *

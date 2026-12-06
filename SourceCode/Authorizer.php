@@ -280,6 +280,7 @@ class Authorizer
 		$credentials = null;
 		$useEnvironment = false;
 
+		// An existing explicit file takes precedence, even if invalid.
 		$path = $serviceAccountFilePath ?? '';
 		$isFile = is_file($path);
 
@@ -294,6 +295,7 @@ class Authorizer
 				ServiceAccountConfiguration::hasEnvironmentCredentialsFile();
 		}
 
+		// Create a client only after selecting a credential source.
 		if ($credentials !== null || $useEnvironment === true)
 		{
 			$client =
@@ -303,6 +305,8 @@ class Authorizer
 			{
 				$client->setAuthConfig($credentials);
 
+				// The quota project controls which project gets the API usage.
+				// Set it explicitly because setAuthConfig() omits it.
 				$quotaProject =
 					ServiceAccountConfiguration::resolveQuotaProject(
 						$credentials);
@@ -311,6 +315,8 @@ class Authorizer
 			}
 			elseif ($client !== null)
 			{
+				// Let Google load the environment credentials
+				// and quota project.
 				$client->useApplicationDefaultCredentials();
 			}
 		}
