@@ -19,23 +19,7 @@ function TestDiscover()
 		['https://www.googleapis.com/auth/drive'],
 		'http://localhost:8000/test.php');
 
-	if ($client != null)
-	{
-		$service = new \Google_Service_Drive($client);
-		$about = $service->about;
-
-		$options =
-		[
-			'fields' => 'storageQuota',
-			'prettyPrint' => true
-		];
-
-		$response = $about->get($options);
-		if ($response !== null)
-		{
-			echo 'Client seems valid' . PHP_EOL;
-		}
-	}
+	CheckDriveClient($client);
 }
 
 function TestOauth()
@@ -60,23 +44,7 @@ function TestOauth()
 			'http://localhost:8000/test.php');
 	}
 
-	if ($client !== null)
-	{
-		$service = new \Google_Service_Drive($client);
-		$about = $service->about;
-
-		$options =
-		[
-			'fields' => 'storageQuota',
-			'prettyPrint' => true
-		];
-
-		$response = $about->get($options);
-		if ($response !== null)
-		{
-			echo 'Client seems valid' . PHP_EOL;
-		}
-	}
+	CheckDriveClient($client);
 }
 
 function TestRawRequestUser()
@@ -121,20 +89,7 @@ function TestRawRequestUser()
 		echo "Saving to file: " . $credentialsFile . PHP_EOL;
 		file_put_contents($credentialsFile, $json);
 
-		$service = new \Google_Service_Drive($client);
-		$about = $service->about;
-
-		$options =
-		[
-			'fields' => 'storageQuota',
-			'prettyPrint' => true
-		];
-
-		$response = $about->get($options);
-		if ($response !== null)
-		{
-			echo 'Client seems valid' . PHP_EOL;
-		}
+		CheckDriveClient($client);
 	}
 }
 
@@ -148,23 +103,7 @@ function TestRequestUser()
 		'Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive']);
 
-	if ($client != null)
-	{
-		$service = new \Google_Service_Drive($client);
-		$about = $service->about;
-
-		$options =
-		[
-			'fields' => 'storageQuota',
-			'prettyPrint' => true
-		];
-
-		$response = $about->get($options);
-		if ($response !== null)
-		{
-			echo 'Client seems valid' . PHP_EOL;
-		}
-	}
+	CheckDriveClient($client);
 }
 
 function TestServiceAccount()
@@ -177,23 +116,7 @@ function TestServiceAccount()
 		'Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive']);
 
-	if ($client != null)
-	{
-		$service = new \Google_Service_Drive($client);
-		$about = $service->about;
-
-		$options =
-		[
-			'fields' => 'storageQuota',
-			'prettyPrint' => true
-		];
-
-		$response = $about->get($options);
-		if ($response !== null)
-		{
-			echo 'Client seems valid' . PHP_EOL;
-		}
-	}
+	CheckDriveClient($client);
 }
 
 function TestTokens($credentialsFilePath)
@@ -208,9 +131,14 @@ function TestTokens($credentialsFilePath)
 		'Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive']);
 
-	if ($client != null)
+	CheckDriveClient($client);
+}
+
+function CheckDriveClient(?object $client): void
+{
+	if ($client instanceof Client)
 	{
-		$service = new \Google_Service_Drive($client);
+		$service = new Drive($client);
 		$about = $service->about;
 
 		$options =
@@ -227,57 +155,44 @@ function TestTokens($credentialsFilePath)
 	}
 }
 
+function ReadArgument(mixed $arguments, mixed $key): ?string
+{
+	$item = null;
+
+	if ($arguments !== null && array_key_exists($key, $arguments))
+	{
+		$item = $arguments[$key];
+	}
+
+	return $item;
+}
+
 $command = null;
 $credentialsFilePath = null;
 $serviceAccountFilePath = null;
 $tokensFilePath = null;
 
-if (PHP_SAPI == 'cli')
+if (PHP_SAPI === 'cli')
 {
-	if (!empty($argv[1]))
+	if (!isset($argv))
 	{
-		$command = $argv[1];
+		$argv = null;
 	}
 
-	if (!empty($argv[2]))
-	{
-		$credentialsFilePath = $argv[2];
-	}
-
-	if (!empty($argv[3]))
-	{
-		$serviceAccountFilePath = $argv[3];
-	}
-
-	if (!empty($argv[4]))
-	{
-		$tokensFilePath = $argv[4];
-	}
+	$command = readArgument($argv, 1);
+	$credentialsFilePath = readArgument($argv, 2);
+	$serviceAccountFilePath = readArgument($argv, 3);
+	$tokensFilePath = readArgument($argv, 4);
 }
 else
 {
-	if ((!empty($_GET)) && (!empty($_GET['command'])))
-	{
-		$command = $_GET['command'];
-	}
-
-	if ((!empty($_GET)) && (!empty($_GET['credentials'])))
-	{
-		$credentialsFilePath = $_GET['credentials'];
-	}
-
-	if ((!empty($_GET)) && (!empty($_GET['service'])))
-	{
-		$serviceAccountFilePath = $_GET['service'];
-	}
-
-	if ((!empty($_GET)) && (!empty($_GET['tokens'])))
-	{
-		$tokensFilePath = $_GET['tokens'];
-	}
+	$command = readArgument($_GET, 'command');
+	$credentialsFilePath = readArgument($_GET, 'credentials');
+	$serviceAccountFilePath = readArgument($_GET, 'service');
+	$tokensFilePath = readArgument($_GET, 'tokens');
 }
 
-switch($command)
+switch ($command)
 {
 	case 'discover':
 		TestDiscover();
