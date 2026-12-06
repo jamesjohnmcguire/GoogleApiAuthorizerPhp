@@ -1,8 +1,11 @@
+includes:
+	- ../vendor/phpstan/phpstan/conf/bleedingEdge.neon
+
 parameters:
+	excludePaths:
+		analyse:
+			- '**/vendor/**'
 	level: 5
 	paths:
 		- ../SourceCode
-		- ../tests
-	excludePaths:
-		analyseAndScan:
-			- ../tests/test.php
+		- ../Tests
