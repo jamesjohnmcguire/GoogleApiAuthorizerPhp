@@ -355,7 +355,7 @@ class Authorizer
 		$client = null;
 		$tokenPath = $tokensFilePath ?? 'token.json';
 
-		$accessToken = self::authorizeTokenFile($tokenPath, $showWarnings);
+		$accessToken = OAuthTokens::readTokenFile($tokenPath, $showWarnings);
 
 		if ($accessToken !== null)
 		{
@@ -436,7 +436,7 @@ class Authorizer
 			}
 
 			$response = DesktopOAuth::requestTokens($client);
-			$tokens = self::getValidAccessToken($response);
+			$tokens = OAuthTokens::getValidAccessToken($response);
 
 			if ($tokens !== null)
 			{
@@ -987,7 +987,7 @@ class Authorizer
 		if ($isStringCode === true && $code !== '')
 		{
 			$response = $client->fetchAccessTokenWithAuthCode($code);
-			$token = self::getValidAccessToken($response);
+			$token = OAuthTokens::getValidAccessToken($response);
 
 			if ($token !== null)
 			{
@@ -997,76 +997,6 @@ class Authorizer
 		}
 
 		return $authorizedClient;
-	}
-
-	/**
-	 * Load the OAuth tokens from the selected file.
-	 *
-	 * @param string  $tokensFilePath The tokens json file.
-	 * @param boolean $showWarnings   Indicates whether to output warnings.
-	 *
-	 * @return ?array
-	 */
-	private static function authorizeTokenFile(
-		string $tokensFilePath,
-		bool $showWarnings): ?array
-	{
-		$tokenData = null;
-		$isFile = is_file($tokensFilePath);
-		$isReadable = is_readable($tokensFilePath);
-
-		if ($isFile === true && $isReadable === true)
-		{
-			$fileContents = file_get_contents($tokensFilePath);
-
-			if ($fileContents !== false)
-			{
-				$tokenData = json_decode($fileContents, true);
-			}
-		}
-
-		$accessToken = self::getValidAccessToken($tokenData);
-
-		if ($accessToken === null && $showWarnings === true)
-		{
-			$warning = 'WARNING: invalid or unreadable token file - ';
-
-			if ($isFile === false)
-			{
-				$warning = 'WARNING: token file doesn\'t exist - ';
-			}
-
-			echo $warning . $tokensFilePath . PHP_EOL;
-		}
-
-		return $accessToken;
-	}
-
-	/**
-	 * Return a token response if it contains a usable access token.
-	 *
-	 * @param mixed $tokenData The decoded token response.
-	 *
-	 * @return ?array
-	 */
-	private static function getValidAccessToken(mixed $tokenData): ?array
-	{
-		$accessToken = null;
-		$isArray = is_array($tokenData);
-
-		if ($isArray === true)
-		{
-			$tokenValue = $tokenData['access_token'] ?? null;
-			$isStringToken = is_string($tokenValue);
-			$hasError = array_key_exists('error', $tokenData);
-
-			if ($isStringToken === true && $tokenValue !== '' && $hasError === false)
-			{
-				$accessToken = $tokenData;
-			}
-		}
-
-		return $accessToken;
 	}
 
 	/**
@@ -1191,7 +1121,7 @@ class Authorizer
 				{
 					$response =
 						$client->fetchAccessTokenWithAuthCode($authorizationCode);
-					$accessToken = self::getValidAccessToken($response);
+					$accessToken = OAuthTokens::getValidAccessToken($response);
 
 					if ($accessToken !== null)
 					{
@@ -1306,7 +1236,7 @@ class Authorizer
 
 		if ($hasTokenPath === true)
 		{
-			$saved = self::saveTokenFile($tokensFilePath, $tokens);
+			$saved = OAuthTokens::saveTokenFile($tokensFilePath, $tokens);
 
 			if ($saved === false && $showWarnings === true)
 			{
@@ -1317,60 +1247,6 @@ class Authorizer
 
 		return $client;
 	}
-
-	// The caller reports filesystem failures through showWarnings.
-	// phpcs:disable Generic.PHP.NoSilencedErrors
-	/**
-	 * Save a complete token response before replacing the destination file.
-	 *
-	 * @param string $tokensFilePath The destination file.
-	 * @param array  $tokens         The token response.
-	 *
-	 * @return boolean
-	 */
-	private static function saveTokenFile(
-		string $tokensFilePath,
-		array $tokens): bool
-	{
-		$saved = false;
-		$temporaryPath = false;
-		$json = json_encode($tokens);
-		$directory = realpath(dirname($tokensFilePath));
-
-		if ($json !== false && $directory !== false)
-		{
-			$temporaryPath = @tempnam($directory, '.ga');
-		}
-
-		if ($temporaryPath !== false)
-		{
-			try
-			{
-				$temporaryDirectory = realpath(dirname($temporaryPath));
-
-				if ($temporaryDirectory === $directory)
-				{
-					$expectedBytes = strlen($json);
-					$bytesWritten = @file_put_contents($temporaryPath, $json);
-
-					if ($bytesWritten === $expectedBytes)
-					{
-						$saved = @rename($temporaryPath, $tokensFilePath);
-					}
-				}
-			}
-			finally
-			{
-				if ($saved === false)
-				{
-					@unlink($temporaryPath);
-				}
-			}
-		}
-
-		return $saved;
-	}
-	// phpcs:enable Generic.PHP.NoSilencedErrors
 
 	/**
 	 * Set client method.
