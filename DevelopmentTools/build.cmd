@@ -80,10 +80,11 @@ FOR /F "tokens=3" %%V IN ('findstr /C:"@version" %versionFile%') DO IF NOT DEFIN
 SET version | FINDSTR /R /X /C:"version=[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*" >NUL
 IF ERRORLEVEL 1 EXIT /B 1
 
-ECHO Publishing v%version%...
-git tag --annotate --message "Release %version%" "%version%"
+SET "tag=v%version%"
+ECHO Publishing %tag%...
+git tag --annotate --message "Release %tag%" "%tag%"
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
-git push --atomic --no-follow-tags origin HEAD:refs/heads/main "refs/tags/v%version%"
+git push --atomic --no-follow-tags origin HEAD:refs/heads/main "refs/tags/%tag%"
 IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
-CALL gh release create "v%version%" --notes-file Support/releaseNotes.md --verify-tag
+CALL gh release create "%tag%" --notes-file Support/releaseNotes.md --verify-tag
 EXIT /B %ERRORLEVEL%

@@ -56,8 +56,9 @@ if [[ ${1:-} == "publish" ]]; then
 	version=$(awk '$2 == "@version" { sub(/\r$/, "", $3); print $3; exit }' "$versionFile")
 	[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
 
-	printf '\033[36mPublishing v$version...\033[0m\n'
-	git tag --annotate --message "Release $version" "v$version"
-	git push --atomic --no-follow-tags origin HEAD:refs/heads/main "refs/tags/$version"
-	gh release create "$version" --notes-file Support/releaseNotes.md --verify-tag
+	tag="v$version"
+	printf '\033[36mPublishing %s...\033[0m\n' "$tag"
+	git tag --annotate --message "Release $tag" "$tag"
+	git push --atomic --no-follow-tags origin HEAD:refs/heads/main "refs/tags/$tag"
+	gh release create "$tag" --notes-file Support/releaseNotes.md --verify-tag
 fi
