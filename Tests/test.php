@@ -8,7 +8,7 @@ use DigitalZenWorks\GoogleApiAuthorization\Mode;
 use Google\Client;
 use Google\Service\Drive;
 
-function TestDiscover()
+function TestDiscover() : void
 {
 	$client = GoogleAuthorization::authorize(
 		Mode::Discover,
@@ -22,7 +22,7 @@ function TestDiscover()
 	CheckDriveClient($client);
 }
 
-function TestOauth()
+function TestOauth() : void
 {
 	$client = null;
 
@@ -47,7 +47,7 @@ function TestOauth()
 	CheckDriveClient($client);
 }
 
-function TestRawRequestUser()
+function TestRawRequestUser() : void
 {
 	$client = new Google_Client();
 
@@ -93,7 +93,7 @@ function TestRawRequestUser()
 	}
 }
 
-function TestRequestUser()
+function TestRequestUser() : void
 {
 	$client = GoogleAuthorization::authorize(
 		Mode::Request,
@@ -106,7 +106,7 @@ function TestRequestUser()
 	CheckDriveClient($client);
 }
 
-function TestServiceAccount()
+function TestServiceAccount() : void
 {
 	$client = GoogleAuthorization::authorize(
 		Mode::ServiceAccount,
@@ -119,7 +119,7 @@ function TestServiceAccount()
 	CheckDriveClient($client);
 }
 
-function TestTokens($credentialsFilePath)
+function TestTokens($credentialsFilePath) : void
 {
 	echo 'Testing Tokens...' . PHP_EOL;
 
@@ -166,11 +166,6 @@ function ReadArgument(mixed $arguments, mixed $key): ?string
 
 	return $item;
 }
-
-$command = null;
-$credentialsFilePath = null;
-$serviceAccountFilePath = null;
-$tokensFilePath = null;
 
 if (PHP_SAPI === 'cli')
 {
