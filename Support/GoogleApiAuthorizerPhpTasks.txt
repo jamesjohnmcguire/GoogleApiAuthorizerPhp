@@ -1,3 +1,4 @@
+High priority - Remove PHPMD baseline	Resolve the Authorizer class length, public method count, class complexity, and authorizeServiceAccount() complexity findings in focused changes. Preserve the public API. Remove the obsolete test entry and delete the baseline once PHPMD passes without it. Discuss any exceptional suppression before adding it.
 Code styles on unit tests?
 Add release tag	Add gh release create %2 --notes %3
 PHP Version	Revisit support for older versions
