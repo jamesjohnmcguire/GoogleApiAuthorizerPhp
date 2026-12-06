@@ -8,13 +8,16 @@ use DigitalZenWorks\GoogleApiAuthorization\Mode;
 use Google\Client;
 use Google\Service\Drive;
 
-function TestDiscover() : void
+function TestDiscover(
+	?string $credentialsFilePath,
+	?string $serviceAccountFilePath,
+	?string $tokensFilePath) : void
 {
-	$client = GoogleAuthorization::authorize(
+	$client = Authorizer::authorize(
 		Mode::Discover,
-		'',
-		'credentials.json',
-		'tokens.json',
+		$credentialsFilePath ?? 'credentials.json',
+		$serviceAccountFilePath,
+		$tokensFilePath ?? 'tokens.json',
 		'Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive'],
 		'http://localhost:8000/test.php');
@@ -22,11 +25,11 @@ function TestDiscover() : void
 	CheckDriveClient($client);
 }
 
-function TestOauth() : void
+function TestOauth(?string $credentialsFilePath) : void
 {
 	$client = null;
 
-	echo 'Testing OAutho...' . PHP_EOL;
+	echo 'Testing OAuth...' . PHP_EOL;
 
 	if (PHP_SAPI === 'cli')
 	{
@@ -34,11 +37,11 @@ function TestOauth() : void
 	}
 	else
 	{
-		$client = GoogleAuthorization::authorize(
+		$client = Authorizer::authorize(
 			Mode::OAuth,
-			'',
-			'credentials.json',
-			'tokens.json',
+			$credentialsFilePath ?? 'credentials.json',
+			null,
+			null,
 			'Google Drive API File Uploader',
 			['https://www.googleapis.com/auth/drive'],
 			'http://localhost:8000/test.php');
@@ -93,33 +96,37 @@ function TestRawRequestUser() : void
 	}
 }
 
-function TestRequestUser() : void
+function TestRequestUser(
+	?string $credentialsFilePath,
+	?string $tokensFilePath) : void
 {
-	$client = GoogleAuthorization::authorize(
+	$client = Authorizer::authorize(
 		Mode::Request,
-		'',
-		'credentials.json',
-		'tokens.json',
+		$credentialsFilePath ?? 'credentials.json',
+		null,
+		$tokensFilePath ?? 'tokens.json',
 		'Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive']);
 
 	CheckDriveClient($client);
 }
 
-function TestServiceAccount() : void
+function TestServiceAccount(?string $serviceAccountFilePath) : void
 {
 	$client = Authorizer::authorize(
 		Mode::ServiceAccount,
-		'',
 		null,
-		'',
+		$serviceAccountFilePath,
+		null,
 		'Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive']);
 
 	CheckDriveClient($client);
 }
 
-function TestTokens($credentialsFilePath) : void
+function TestTokens(
+	?string $credentialsFilePath,
+	?string $tokensFilePath) : void
 {
 	echo 'Testing Tokens...' . PHP_EOL;
 
@@ -127,7 +134,7 @@ function TestTokens($credentialsFilePath) : void
 		Mode::Token,
 		$credentialsFilePath,
 		null,
-		null,
+		$tokensFilePath,
 		'Google Drive API File Uploader',
 		['https://www.googleapis.com/auth/drive']);
 
@@ -190,14 +197,17 @@ else
 switch ($command)
 {
 	case 'discover':
-		TestDiscover();
+		TestDiscover(
+			$credentialsFilePath,
+			$serviceAccountFilePath,
+			$tokensFilePath);
 		echo PHP_EOL . 'TestDiscover finished' . PHP_EOL;
 		break;
 	case 'oauth':
-		TestOauth();
+		TestOauth($credentialsFilePath);
 		break;
 	case 'request':
-		TestRequestUser();
+		TestRequestUser($credentialsFilePath, $tokensFilePath);
 		break;
 	case 'service':
 		TestServiceAccount($serviceAccountFilePath);
