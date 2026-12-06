@@ -6,6 +6,7 @@ namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
+use DigitalZenWorks\GoogleApiAuthorization\WebOAuthState;
 use Google\Client;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -767,10 +768,7 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			$this->assertTrue($this->webOauthSessionStarted);
 		}
 
-		$prepareState = new \ReflectionMethod(
-			Authorizer::class,
-			'prepareWebOauthState');
-		$state = $prepareState->invoke(null, $callbackUrl, null);
+		$state = WebOAuthState::prepare($callbackUrl, null);
 
 		$this->assertIsString($state);
 
