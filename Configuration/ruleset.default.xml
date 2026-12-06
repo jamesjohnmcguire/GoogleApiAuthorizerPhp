@@ -10,11 +10,10 @@
 	-->
 	<arg value="ps"/>
 
+	<!-- Strip the filepaths down to the relevant bit. -->
+	<arg name="basepath" value="./"/>
 	<arg name="extensions" value="php"/>
 	<arg name="parallel" value="8"/>
-
-	<!-- Set which version of PHP for compatibility checking. -->
-	<config name="testVersion" value="8.1-"/>
 
 	<description>The set of default code standard rules for Digital Zen Works.</description>
 
