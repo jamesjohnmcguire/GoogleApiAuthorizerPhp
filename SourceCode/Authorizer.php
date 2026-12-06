@@ -392,66 +392,12 @@ class Authorizer
 		?array $scopes,
 		bool $showWarnings): ?object
 	{
-		if (PHP_SAPI !== 'cli')
-		{
-			if ($showWarnings === true)
-			{
-				echo 'WARNING: Requesting user authorization only works at ' .
-					'the command line' . PHP_EOL;
-			}
-
-			return null;
-		}
-
-		$warning = 'WARNING: Desktop OAuth did not return a token';
-
-		try
-		{
-			$credentials = self::readCliCredentials($credentialsFilePath);
-			$client = GoogleClientFactory::create(
-				$credentials,
-				$name ?? '',
-				$scopes ?? [],
-				true,
-				$showWarnings);
-
-			if ($client === null)
-			{
-				return null;
-			}
-
-			if (isset($credentials['installed']) === false)
-			{
-				return CliOAuth::authorize(
-					$client,
-					$tokensFilePath,
-					$showWarnings,
-					STDIN);
-			}
-
-			$response = DesktopOAuth::requestTokens($client);
-			$tokens = OAuthTokens::getValidAccessToken($response);
-
-			if ($tokens !== null)
-			{
-				return CliOAuth::setAccessToken(
-					$client,
-					$tokens,
-					$tokensFilePath,
-					$showWarnings);
-			}
-		}
-		catch (\Exception)
-		{
-			$warning = 'WARNING: CLI OAuth authorization failed';
-		}
-
-		if ($showWarnings === true)
-		{
-			echo $warning . PHP_EOL;
-		}
-
-		return null;
+		return CliOAuth::requestAuthorization(
+			$credentialsFilePath,
+			$tokensFilePath,
+			$name,
+			$scopes,
+			$showWarnings);
 	}
 
 	/**
@@ -752,39 +698,5 @@ class Authorizer
 		}
 
 		return $client;
-	}
-
-	/**
-	 * Read the same credentials used for both flow selection and setup.
-	 *
-	 * @param string|null $filePath The OAuth credentials file.
-	 *
-	 * @return ?array
-	 *
-	 * @throws \RuntimeException         If the file could not be read.
-	 * @throws \UnexpectedValueException If the JSON is not a configuration.
-	 */
-	private static function readCliCredentials(?string $filePath): ?array
-	{
-		if ($filePath === null || is_file($filePath) === false)
-		{
-			return null;
-		}
-
-		// The caller reports file read errors through showWarnings.
-		// phpcs:ignore Generic.PHP.NoSilencedErrors
-		$json = @file_get_contents($filePath);
-		if ($json === false)
-		{
-			throw new \RuntimeException('Could not read OAuth credentials');
-		}
-
-		$credentials = json_decode($json, true);
-		if (is_array($credentials) === false || $credentials === [])
-		{
-			throw new \UnexpectedValueException('Invalid OAuth credentials');
-		}
-
-		return $credentials;
 	}
 }
