@@ -233,7 +233,7 @@ class Authorizer
 				}
 				catch (\Exception)
 				{
-					$client = null;
+					// Leave the client unset for the warning below.
 				}
 			}
 
@@ -811,7 +811,7 @@ class Authorizer
 				}
 				catch (\Exception)
 				{
-					$authorizedClient = null;
+					// Return null so the caller can report the failure.
 				}
 			}
 		}
