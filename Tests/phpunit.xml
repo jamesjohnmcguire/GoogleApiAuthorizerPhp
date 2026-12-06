@@ -42,8 +42,8 @@
 			<file>DesktopOAuthTests.php</file>
 			<file>WebOAuthTests.php</file>
 		</testsuite>
-		<!--testsuite name="integration">
+		<testsuite name="integration">
 			<file>IntegrationTests.php</file>
-		</testsuite-->
+		</testsuite>
 	</testsuites>
 </phpunit>
