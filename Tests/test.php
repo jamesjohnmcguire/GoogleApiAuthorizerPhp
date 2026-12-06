@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -159,7 +160,7 @@ function checkDriveClient(?object $client): void
 
 		$options =
 		[
-			'fields' => 'storageQuota',
+			'fields'      => 'storageQuota',
 			'prettyPrint' => true
 		];
 
@@ -227,5 +228,6 @@ switch ($command)
 		testTokens($credentialsFilePath, $tokensFilePath);
 		break;
 	default:
+		// There is no default.
 		break;
 }
