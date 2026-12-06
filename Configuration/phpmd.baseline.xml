@@ -1,7 +1,0 @@
-<?xml version="1.0"?>
-<phpmd-baseline>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="SourceCode/Authorizer.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="SourceCode/Authorizer.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="SourceCode/Authorizer.php" method="authorizeServiceAccount"/>
-  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="Tests/UnitTests.php"/>
-</phpmd-baseline>
