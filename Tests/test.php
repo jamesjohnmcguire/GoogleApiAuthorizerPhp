@@ -1,13 +1,12 @@
 <?php
 declare(strict_types=1);
 
-$root = dirname(__DIR__, 1);
+require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-include_once $root . '/vendor/autoload.php';
-require_once $root . '/SourceCode/GoogleAuthorization.php';
-
-use GoogleApiAuthorization\GoogleAuthorization;
-use GoogleApiAuthorization\Mode;
+use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
+use DigitalZenWorks\GoogleApiAuthorization\Mode;
+use Google\Client;
+use Google\Service\Drive;
 
 function TestDiscover()
 {
