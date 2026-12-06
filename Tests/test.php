@@ -58,7 +58,7 @@ function TestRawRequestUser() : void
 	$client->setApplicationName('Google Drive API File Uploader');
 	$client->setPrompt('select_account consent');
 
-	$client->addScope("https://www.googleapis.com/auth/drive");
+	$client->addScope('https://www.googleapis.com/auth/drive');
 
 	$credentialFile = __DIR__ . '/credentials.json';
 
@@ -76,18 +76,18 @@ function TestRawRequestUser() : void
 		$authorizationCode = trim($authorizationCode);
 		if ($authorizationCode === '')
 		{
-		echo "ACCESS TOKEN is empty";
+		echo 'ACCESS TOKEN is empty';
 		}
 		else
 		{
 			$accessToken = $client->fetchAccessTokenWithAuthCode($authorizationCode);
-			echo "ACCESS TOKEN: " . PHP_EOL;
+			echo 'ACCESS TOKEN: ' . PHP_EOL;
 			print_r($accessToken);
 			echo PHP_EOL;
 		
 			if (array_key_exists('error', $accessToken))
 			{
-				echo "ERROR:" . PHP_EOL;
+				echo 'ERROR:' . PHP_EOL;
 			}
 			else
 			{
@@ -95,7 +95,7 @@ function TestRawRequestUser() : void
 		
 				$json = json_encode($accessToken, JSON_THROW_ON_ERROR);
 				$credentialsFile = 'cretentials_new.json';
-				echo "Saving to file: " . $credentialsFile . PHP_EOL;
+				echo 'Saving to file: ' . $credentialsFile . PHP_EOL;
 				file_put_contents($credentialsFile, $json);
 		
 				CheckDriveClient($client);
