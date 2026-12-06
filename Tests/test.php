@@ -71,28 +71,36 @@ function TestRawRequestUser() : void
 	echo 'Enter verification code: ';
 
 	$authorizationCode = fgets(STDIN);
-	$$authorizationCode = trim($authorizationCode);
-	echo $authorizationCode . PHP_EOL;
-
-	$accessToken = $client->fetchAccessTokenWithAuthCode($authorizationCode);
-	echo "ACCESS TOKEN: " . PHP_EOL;
-	print_r($accessToken);
-	echo PHP_EOL;
-
-	if (array_key_exists('error', $accessToken))
+	if ($authorizationCode !== false)
 	{
-		echo "ERROR:" . PHP_EOL;
-	}
-	else
-	{
-		$client->setAccessToken($accessToken);
-
-		$json = json_encode($accessToken, JSON_THROW_ON_ERROR);
-		$credentialsFile = 'cretentials_new.json';
-		echo "Saving to file: " . $credentialsFile . PHP_EOL;
-		file_put_contents($credentialsFile, $json);
-
-		CheckDriveClient($client);
+		$authorizationCode = trim($authorizationCode);
+		if ($authorizationCode === '')
+		{
+		echo "ACCESS TOKEN is empty";
+		}
+		else
+		{
+			$accessToken = $client->fetchAccessTokenWithAuthCode($authorizationCode);
+			echo "ACCESS TOKEN: " . PHP_EOL;
+			print_r($accessToken);
+			echo PHP_EOL;
+		
+			if (array_key_exists('error', $accessToken))
+			{
+				echo "ERROR:" . PHP_EOL;
+			}
+			else
+			{
+				$client->setAccessToken($accessToken);
+		
+				$json = json_encode($accessToken, JSON_THROW_ON_ERROR);
+				$credentialsFile = 'cretentials_new.json';
+				echo "Saving to file: " . $credentialsFile . PHP_EOL;
+				file_put_contents($credentialsFile, $json);
+		
+				CheckDriveClient($client);
+			}
+		}
 	}
 }
 
