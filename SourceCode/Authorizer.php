@@ -216,6 +216,7 @@ class Authorizer
 		}
 		else
 		{
+			$warning = 'WARNING: Web OAuth authorization failed';
 			$credentialsPath = $credentialsFilePath ?? '';
 			$isFile = is_file($credentialsPath);
 			$isReadable = is_readable($credentialsPath);
@@ -233,7 +234,12 @@ class Authorizer
 				}
 				catch (\Exception)
 				{
-					// Leave the client unset for the warning below.
+					if ($showWarnings === true)
+					{
+						echo $warning . PHP_EOL;
+					}
+
+					return null;
 				}
 			}
 
@@ -241,7 +247,7 @@ class Authorizer
 
 			if ($client === null && $showWarnings === true)
 			{
-				echo 'WARNING: Web OAuth authorization failed' . PHP_EOL;
+				echo $warning . PHP_EOL;
 			}
 		}
 
@@ -811,7 +817,7 @@ class Authorizer
 				}
 				catch (\Exception)
 				{
-					// Return null so the caller can report the failure.
+					return null;
 				}
 			}
 		}
@@ -1256,7 +1262,12 @@ class Authorizer
 			}
 			catch (\Exception)
 			{
-				// Leave the client unset for the warning below.
+				if ($showWarnings === true)
+				{
+					echo $warning . PHP_EOL;
+				}
+
+				return null;
 			}
 		}
 		else
