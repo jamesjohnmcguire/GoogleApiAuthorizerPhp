@@ -86,8 +86,8 @@ function TestRawRequestUser() : void
 	else
 	{
 		$client->setAccessToken($accessToken);
-		
-		$json =  json_encode($accessToken);
+
+		$json = json_encode($accessToken, JSON_THROW_ON_ERROR);
 		$credentialsFile = 'cretentials_new.json';
 		echo "Saving to file: " . $credentialsFile . PHP_EOL;
 		file_put_contents($credentialsFile, $json);
