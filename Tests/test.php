@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+// phpcs:disable PSR1.Files.SideEffects.FoundWithSymbols
+
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
 use Google\Client;
 use Google\Service\Drive;
+
+// phpcs:disable Squiz.Functions.GlobalFunction.Found
 
 function testDiscover(
 	?string $credentialsFilePath,
