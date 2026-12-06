@@ -2,7 +2,7 @@
 SETLOCAL
 PUSHD "%~dp0.." || EXIT /B 1
 
-php vendor\bin\phpunit --configuration tests\phpunit.xml %*
+php vendor\bin\phpunit --configuration Tests\phpunit.xml %*
 SET "testExitCode=%ERRORLEVEL%"
 
 POPD
