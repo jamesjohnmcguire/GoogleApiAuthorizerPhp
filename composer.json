@@ -47,6 +47,6 @@
 		"phpdocumentor/shim": "^3.10"
 	},
 	"scripts": {
-		"test": "@php vendor/bin/phpunit --configuration tests/phpunit.xml"
+		"test": "@php vendor/bin/phpunit --configuration Tests/phpunit.xml"
 	}
 }
