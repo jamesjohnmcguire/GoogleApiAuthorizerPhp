@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
+use DigitalZenWorks\GoogleApiAuthorization\CliOAuth;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
 use Google\Client;
 use PHPUnit\Framework\Attributes\Group;
@@ -139,10 +140,8 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	{
 		$tokens = ['access_token' => 'replacement-token'];
 		$client = new Client();
-		$applyToken = new \ReflectionMethod(Authorizer::class, 'setAccessToken');
 
-		$result = $applyToken->invoke(
-			null,
+		$result = CliOAuth::setAccessToken(
 			$client,
 			$tokens,
 			$this->tokensFilePath,
@@ -161,15 +160,13 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	{
 		$tokens = ['access_token' => "\xFF"];
 		$client = new Client();
-		$applyToken = new \ReflectionMethod(Authorizer::class, 'setAccessToken');
 		$previousContents = file_get_contents($this->tokensFilePath);
 		$warning = 'WARNING: Could not save token file - ' .
 			$this->tokensFilePath . PHP_EOL;
 
 		$this->expectOutputString($warning);
 
-		$result = $applyToken->invoke(
-			null,
+		$result = CliOAuth::setAccessToken(
 			$client,
 			$tokens,
 			$this->tokensFilePath,
@@ -187,12 +184,11 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	{
 		$tokens = ['access_token' => 'replacement-token'];
 		$client = new Client();
-		$applyToken = new \ReflectionMethod(Authorizer::class, 'setAccessToken');
 		$previousFiles = scandir($this->workingDirectory);
 
 		$this->expectOutputString('');
 
-		$result = $applyToken->invoke(null, $client, $tokens, '.', false);
+		$result = CliOAuth::setAccessToken($client, $tokens, '.', false);
 		$actualFiles = scandir($this->workingDirectory);
 
 		$this->assertSame($client, $result);
@@ -601,11 +597,7 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		{
 			fwrite($stream, $input);
 			rewind($stream);
-			$authorize = new \ReflectionMethod(
-				Authorizer::class,
-				'authorizeCliOauth');
-			$result = $authorize->invoke(
-				null,
+			$result = CliOAuth::authorize(
 				$client,
 				$this->tokensFilePath,
 				$showWarnings,
