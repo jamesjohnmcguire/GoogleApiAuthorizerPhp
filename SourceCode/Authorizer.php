@@ -133,8 +133,6 @@ class Authorizer
 		?string $redirectUrl = null,
 		?array $options = null): ?object
 	{
-		$client = null;
-
 		$promptUser = true;
 		$showWarnings = true;
 
