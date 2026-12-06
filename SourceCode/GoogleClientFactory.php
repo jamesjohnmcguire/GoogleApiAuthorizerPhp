@@ -12,7 +12,7 @@
  * @category  PHP
  * @package   GoogleApiAuthorization
  * @author    James John McGuire <jamesjohnmcguire@gmail.com>
- * @copyright 2022 James John McGuire <jamesjohnmcguire@gmail.com>
+ * @copyright 2022 - 2026 James John McGuire <jamesjohnmcguire@gmail.com>
  * @license   MIT https://opensource.org/licenses/MIT
  * @version   2.0.0
  * @link      https://github.com/jamesjohnmcguire/GoogleApiAuthorizationPhp
