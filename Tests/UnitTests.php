@@ -6,6 +6,7 @@ namespace DigitalZenWorks\GoogleApiAuthorization\Tests;
 
 use DigitalZenWorks\GoogleApiAuthorization\Authorizer;
 use DigitalZenWorks\GoogleApiAuthorization\Mode;
+use DigitalZenWorks\GoogleApiAuthorization\WebOAuth;
 use DigitalZenWorks\GoogleApiAuthorization\WebOAuthState;
 use Google\Client;
 use PHPUnit\Framework\Attributes\Group;
@@ -217,10 +218,9 @@ final class UnitTests extends AbstractAuthorizationTestCase
 	#[Test]
 	public function missingWebOauthClientReturnsNull(): void
 	{
-		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
 		$query = ['code' => 'test-code'];
 
-		$result = $authorize->invoke(null, null, 'https://example.invalid', $query);
+		$result = WebOAuth::authorize(null, 'https://example.invalid', $query);
 
 		$this->assertNull($result);
 	}
@@ -240,9 +240,8 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$exchange = $client->expects($this->never());
 		$exchange->method('fetchAccessTokenWithAuthCode');
 
-		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
 		$query['state'] = $this->issueWebOauthTestState($url);
-		$result = $authorize->invoke(null, $client, $url, $query);
+		$result = WebOAuth::authorize($client, $url, $query);
 
 		$this->assertNull($result);
 	}
@@ -272,12 +271,11 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			$tokenExchange->willReturn($response);
 		}
 
-		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
 		$url = 'https://example.invalid/callback';
 		$state = $this->issueWebOauthTestState($url);
 		$query = ['code' => 'test-code', 'state' => $state];
 
-		$result = $authorize->invoke(null, $client, $url, $query);
+		$result = WebOAuth::authorize($client, $url, $query);
 
 		$this->assertNull($result);
 	}
@@ -298,11 +296,10 @@ final class UnitTests extends AbstractAuthorizationTestCase
 		$tokenExchange = $exchange->method('fetchAccessTokenWithAuthCode');
 		$tokenExchange->willReturn($token);
 
-		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
 		$state = $this->issueWebOauthTestState($url);
 		$query = ['code' => 'test-code', 'state' => $state];
-		$result = $authorize->invoke(null, $client, null, $query);
-		$replayed = $authorize->invoke(null, $client, null, $query);
+		$result = WebOAuth::authorize($client, null, $query);
+		$replayed = WebOAuth::authorize($client, null, $query);
 		$actual = $client->getAccessToken();
 
 		$this->assertSame($client, $result);
@@ -332,8 +329,7 @@ final class UnitTests extends AbstractAuthorizationTestCase
 			$query['state'] = $state;
 		}
 
-		$authorize = new \ReflectionMethod(Authorizer::class, 'authorizeWebOauth');
-		$result = $authorize->invoke(null, $client, $url, $query);
+		$result = WebOAuth::authorize($client, $url, $query);
 
 		$this->assertNull($result);
 	}
