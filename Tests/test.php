@@ -49,7 +49,7 @@ function TestOauth() : void
 
 function TestRawRequestUser() : void
 {
-	$client = new Google_Client();
+	$client = new Client();
 
 	$client->setAccessType('offline');
 	$client->setApplicationName('Google Drive API File Uploader');
@@ -108,7 +108,7 @@ function TestRequestUser() : void
 
 function TestServiceAccount() : void
 {
-	$client = GoogleAuthorization::authorize(
+	$client = Authorizer::authorize(
 		Mode::ServiceAccount,
 		'',
 		null,
@@ -123,7 +123,7 @@ function TestTokens($credentialsFilePath) : void
 {
 	echo 'Testing Tokens...' . PHP_EOL;
 
-	$client = GoogleAuthorization::authorize(
+	$client = Authorizer::authorize(
 		Mode::Token,
 		$credentialsFilePath,
 		null,
