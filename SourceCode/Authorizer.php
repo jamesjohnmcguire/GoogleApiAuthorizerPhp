@@ -194,54 +194,12 @@ class Authorizer
 		?string $redirectUrl,
 		bool $showWarnings): ?object
 	{
-		$client = null;
-
-		if (PHP_SAPI === 'cli')
-		{
-			if ($showWarnings === true)
-			{
-				echo 'WARNING: OAuth redirecting not supported ' .
-					'on the command line' . PHP_EOL;
-			}
-		}
-		else
-		{
-			$warning = 'WARNING: Web OAuth authorization failed';
-			$credentialsPath = $credentialsFilePath ?? '';
-			$isFile = is_file($credentialsPath);
-			$isReadable = is_readable($credentialsPath);
-
-			if ($isFile === true && $isReadable === true)
-			{
-				try
-				{
-					$client = GoogleClientFactory::create(
-						$credentialsPath,
-						$name ?? '',
-						$scopes ?? [],
-						true,
-						false);
-				}
-				catch (\Exception)
-				{
-					if ($showWarnings === true)
-					{
-						echo $warning . PHP_EOL;
-					}
-
-					return null;
-				}
-			}
-
-			$client = WebOAuth::authorize($client, $redirectUrl, $_GET);
-
-			if ($client === null && $showWarnings === true)
-			{
-				echo $warning . PHP_EOL;
-			}
-		}
-
-		return $client;
+		return WebOAuth::authorizeFromCredentials(
+			$credentialsFilePath,
+			$name,
+			$scopes,
+			$redirectUrl,
+			$showWarnings);
 	}
 
 	/**

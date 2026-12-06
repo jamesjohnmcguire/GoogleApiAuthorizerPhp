@@ -28,6 +28,78 @@ namespace DigitalZenWorks\GoogleApiAuthorization;
 final class WebOAuth
 {
 	/**
+	 * Set up the Google client and handle browser OAuth.
+	 *
+	 * @param string  $credentialsFilePath The standard project credentials json
+	 *                                     file.
+	 * @param string  $name                The name of the project requesting
+	 *                                     authorization.
+	 * @param array   $scopes              The requested scopes of the project.
+	 * @param string  $redirectUrl         The URL which the authorization will
+	 *                                     complete to.
+	 * @param boolean $showWarnings        Indicates whether to output warnings
+	 *                                     or not.
+	 *
+	 * @return ?object
+	 */
+	public static function authorizeFromCredentials(
+		?string $credentialsFilePath,
+		?string $name,
+		?array $scopes,
+		?string $redirectUrl,
+		bool $showWarnings): ?object
+	{
+		$client = null;
+
+		if (PHP_SAPI === 'cli')
+		{
+			if ($showWarnings === true)
+			{
+				echo 'WARNING: OAuth redirecting not supported ' .
+					'on the command line' . PHP_EOL;
+			}
+		}
+		else
+		{
+			$warning = 'WARNING: Web OAuth authorization failed';
+			$credentialsPath = $credentialsFilePath ?? '';
+			$isFile = is_file($credentialsPath);
+			$isReadable = is_readable($credentialsPath);
+
+			if ($isFile === true && $isReadable === true)
+			{
+				try
+				{
+					$client = GoogleClientFactory::create(
+						$credentialsPath,
+						$name ?? '',
+						$scopes ?? [],
+						true,
+						false);
+				}
+				catch (\Exception)
+				{
+					if ($showWarnings === true)
+					{
+						echo $warning . PHP_EOL;
+					}
+
+					return null;
+				}
+			}
+
+			$client = self::authorize($client, $redirectUrl, $_GET);
+
+			if ($client === null && $showWarnings === true)
+			{
+				echo $warning . PHP_EOL;
+			}
+		}
+
+		return $client;
+	}
+
+	/**
 	 * Start web OAuth or exchange a callback code for an access token.
 	 *
 	 * @param \Google\Client $client      The configured Google client.
@@ -74,7 +146,9 @@ final class WebOAuth
 						$hasState === true)
 					{
 						$authorizedClient = self::handleWebOauthCallback(
-							$client, $validUrl, $query);
+							$client,
+							$validUrl,
+							$query);
 					}
 					else
 					{
